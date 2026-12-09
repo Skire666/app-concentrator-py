@@ -18,6 +18,7 @@ from concentrator.presentation.site_lock.lock_status_presenter import LockStatus
 from concentrator.presentation.site_lock.lock_texts import LockTexts
 from concentrator.presentation.site_lock.top_sites_presenter import TopSitesPresenter
 from concentrator.presentation.site_lock.unlock_presenter import UnlockPresenter
+from tests.fakes.fake_desktop import FakeClipboard
 from tests.fakes.fake_site_lock import FakeBrowserHistory, SequenceRandom
 from tests.fakes.site_lock_stack import LOCK_DEFAULTS, SiteLockStack
 from tests.fakes.timer_ui_stack import FakeEditorDialog
@@ -56,7 +57,8 @@ class LockUiStack:
             clock=backend.clock,
         )
         self.hosts = HostsInfoPresenter(translator, backend.engine, formatter)
-        self.top_sites = TopSitesPresenter(translator, gate, renderer, backend.top_sites, formatter)
+        self.clipboard = FakeClipboard()
+        self.top_sites = TopSitesPresenter(translator, gate, renderer, backend.top_sites, formatter, self.clipboard)
         backend.bus.subscribe(SiteLockStatusChangedEvent, self.status.on_status_changed)
         backend.bus.subscribe(SiteLockChangedEvent, self.sites.on_site_lock_changed)
         backend.bus.subscribe(TopSitesChangedEvent, self.top_sites.on_top_sites_changed)

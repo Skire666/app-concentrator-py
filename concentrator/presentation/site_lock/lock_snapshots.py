@@ -75,7 +75,8 @@ class TopSitesSnapshot:
         read: "Read Chrome history".
         caption: When they were read, the reading in progress or why it failed.
         caption_tone: ``ERROR`` for a failure, ``NORMAL`` otherwise.
-        table: Rank, site and visits.
+        table: Rank, site, visits, and an empty column holding the "Copy" button of each row.
+        copy_buttons: "Copy" button of each row, in the order of the rows (the row key is the site).
     """
 
     title: str
@@ -83,6 +84,7 @@ class TopSitesSnapshot:
     caption: str
     caption_tone: RowToneEnum
     table: TableSnapshot
+    copy_buttons: tuple[ButtonSnapshot, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

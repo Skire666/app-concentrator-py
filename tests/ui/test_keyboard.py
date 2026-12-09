@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
+from concentrator.domain.site_lock.site_usage import UrlVisits
 from concentrator.presentation.common.action_id_enum import ActionIdEnum
 from concentrator.presentation.common.button_snapshot import ButtonSnapshot
 from concentrator.presentation.journal.journal_snapshot import SearchBoxSnapshot
@@ -332,6 +333,30 @@ def test_lock_page_is_keyboard_ready(shown: ShellHarness) -> None:
     assert (seen.backward_steps, seen.unnamed) == ([], [])
     assert all(name == mnemonic_free(text) and name for text, name in seen.captions.items())
     assert page.sites_panel.editor in _tab_chain(page)
+
+
+def test_copy_buttons_of_the_most_visited_sites_follow_the_table(shown: ShellHarness) -> None:
+    shown.lock.backend.history.visits = (
+        UrlVisits(url="https://a.com/", visits=2),
+        UrlVisits(url="https://b.com/", visits=1),
+    )
+    shown.window.module_bar.button(ActionIdEnum.SHELL_SHOW_LOCK).click()
+    shown.turn()
+    top = shown.window.lock_page.top_sites_panel
+    top.read_button.click()
+    shown.turn()
+    shown.lock.backend.worker.run_all()
+    shown.scheduler.advance(100)
+    shown.turn()
+
+    chain = _tab_chain(shown.window.lock_page)
+    buttons = [top.copy_button(0), top.copy_button(1)]
+
+    assert _seen(shown.window.lock_page).backward_steps == []
+    assert None not in buttons
+    assert [chain.index(widget) for widget in (top.table, *buttons, top.read_button) if widget is not None] == list(
+        range(chain.index(top.table), chain.index(top.table) + 4)
+    )
 
 
 def test_unlock_dialog_is_keyboard_ready(qtbot: QtBot) -> None:

@@ -23,6 +23,7 @@ ACTION_SECTIONS: Final = MappingProxyType(
         ActionIdEnum.LOCK_READ_HISTORY: (RenderSectionEnum.LOCK_TOP_SITES,),
         ActionIdEnum.LOCK_UNLOCK_CONFIRM: (RenderSectionEnum.LOCK_UNLOCK,),
         ActionIdEnum.LOCK_UNLOCK_CANCEL: (RenderSectionEnum.LOCK_UNLOCK,),
+        ActionIdEnum.LOCK_COPY_SITE: (RenderSectionEnum.LOCK_TOP_SITES,),
         ActionIdEnum.SHELL_SHOW_JOURNAL: (RenderSectionEnum.SHELL,),
         ActionIdEnum.SHELL_SHOW_SETTINGS: (RenderSectionEnum.SHELL,),
         ActionIdEnum.SHELL_TOGGLE_LANGUAGE: (RenderSectionEnum.STATUS_BAR,),

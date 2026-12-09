@@ -125,12 +125,12 @@ def test_free_time_lasts_what_is_left_and_ends_by_itself() -> None:
 
     view = stack.engine.view()
     assert view.state is SiteLockStateEnum.FREE
-    assert view.free_until == start + timedelta(minutes=30)
+    assert view.free_until == start + timedelta(minutes=45)
     assert stack.hosts.blocked is None
     assert stack.site_lock().free_time.periods == (
-        FreePeriod(started_at=start, ended_at=start + timedelta(minutes=30)),
+        FreePeriod(started_at=start, ended_at=start + timedelta(minutes=45)),
     )
-    stack.clock.advance(seconds=29 * 60)
+    stack.clock.advance(seconds=44 * 60)
     stack.engine.tick()
     assert stack.worker.pending == []
     stack.clock.advance(seconds=61)
@@ -138,7 +138,7 @@ def test_free_time_lasts_what_is_left_and_ends_by_itself() -> None:
     stack.worker.run_all()
     assert stack.engine.view().state is SiteLockStateEnum.LOCKED
     assert stack.hosts.blocked == YOUTUBE
-    assert stack.site_lock().free_time.periods[0].ended_at == start + timedelta(minutes=30, seconds=1)
+    assert stack.site_lock().free_time.periods[0].ended_at == start + timedelta(minutes=45, seconds=1)
 
 
 def test_ending_the_free_time_early_keeps_the_rest_of_the_allowance() -> None:
@@ -153,12 +153,12 @@ def test_ending_the_free_time_early_keeps_the_rest_of_the_allowance() -> None:
     assert stack.site_lock().free_time.periods == (
         FreePeriod(started_at=start, ended_at=start + timedelta(minutes=10)),
     )
-    assert stack.queries.remaining_seconds(stack.clock.now_utc()) == 20 * 60
+    assert stack.queries.remaining_seconds(stack.clock.now_utc()) == 35 * 60
 
 
 def test_no_free_time_is_left_after_the_allowance() -> None:
     stack = _free()
-    stack.clock.advance(seconds=30 * 60)
+    stack.clock.advance(seconds=45 * 60)
     stack.engine.tick()
     stack.worker.run_all()
 
@@ -171,17 +171,17 @@ def test_no_free_time_is_left_after_the_allowance() -> None:
 def test_a_declined_relock_is_asked_again_later() -> None:
     stack = _free()
     stack.hosts.refusals.append(ErrorCodeEnum.LOCK_ELEVATION_CANCELLED)
-    stack.clock.advance(seconds=30 * 60)
+    stack.clock.advance(seconds=45 * 60)
     stack.engine.tick()
     stack.worker.run_all()
 
     view = stack.engine.view()
     assert view.state is SiteLockStateEnum.FREE
-    assert view.retry_at == stack.clock.now_utc() + timedelta(seconds=60)
-    stack.clock.advance(seconds=30)
+    assert view.retry_at == stack.clock.now_utc() + timedelta(seconds=30)
+    stack.clock.advance(seconds=15)
     stack.engine.tick()
     assert stack.worker.pending == []
-    stack.clock.advance(seconds=30)
+    stack.clock.advance(seconds=15)
     stack.engine.tick()
     stack.worker.run_all()
     assert stack.engine.view().state is SiteLockStateEnum.LOCKED

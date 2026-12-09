@@ -1,5 +1,6 @@
-"""Most visited sites block of the Lock page: the table of sites, then "Read Chrome history" under it."""
+"""Most visited sites block of the Lock page: the sites with a "Copy" button each, then "Read Chrome history"."""
 
+from functools import partial
 from typing import Final
 
 from PySide6.QtCore import Qt, Signal
@@ -7,6 +8,7 @@ from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QHeaderView, QLabe
 
 from concentrator.presentation.common.row_tone_enum import RowToneEnum
 from concentrator.presentation.site_lock.lock_snapshots import TopSitesSnapshot
+from concentrator.ui.support.focus_order import insert_before
 from concentrator.ui.support.styles import (
     SECTION_TITLE_STYLE,
     WARNING_PROPERTY,
@@ -17,12 +19,14 @@ from concentrator.ui.widgets.snapshot_button import SnapshotButton
 from concentrator.ui.widgets.snapshot_table_model import SnapshotTableModel
 
 SITE_COLUMN: Final = 1
+COPY_COLUMN: Final = 3
 
 
 class TopSitesPanel(QWidget):
-    """Emits ``action_requested(int)`` for "Read Chrome history"."""
+    """Emits ``action_requested(int)`` for "Read Chrome history" and ``copy_requested(str)`` with the site of a row."""
 
     action_requested = Signal(int)
+    copy_requested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Build the panel.
@@ -41,6 +45,7 @@ class TopSitesPanel(QWidget):
         self._caption.setWordWrap(True)
         self._caption.setStyleSheet(WARNING_TEXT_STYLE)
         self._model = SnapshotTableModel(self)
+        self._row_keys: tuple[str, ...] = ()
         self._table = QTableView(self)
         self._configure_table()
         QWidget.setTabOrder(self._table, self._read)
@@ -73,6 +78,18 @@ class TopSitesPanel(QWidget):
         """The table (for tests)."""
         return self._table
 
+    def copy_button(self, row: int) -> SnapshotButton | None:
+        """Return the "Copy" button of a row (for tests).
+
+        Args:
+            row: Row index.
+
+        Returns:
+            The button, ``None`` when the row has none.
+        """
+        widget = self._table.indexWidget(self._model.index(row, COPY_COLUMN))
+        return widget if isinstance(widget, SnapshotButton) else None
+
     def render_snapshot(self, snapshot: TopSitesSnapshot) -> None:
         """Show the most visited sites.
 
@@ -90,8 +107,38 @@ class TopSitesPanel(QWidget):
         header = self._table.horizontalHeader()
         if header.count() > SITE_COLUMN:
             header.setSectionResizeMode(SITE_COLUMN, QHeaderView.ResizeMode.Stretch)
+        self._row_keys = tuple(str(row.key) for row in snapshot.table.rows)
+        self._apply_copy_buttons(snapshot)
         self._table.setAccessibleName(snapshot.title)
         self.setUpdatesEnabled(True)
+
+    def _apply_copy_buttons(self, snapshot: TopSitesSnapshot) -> None:
+        """Give each row its "Copy" button; buttons created now take their Tab place before "Read Chrome history".
+
+        Args:
+            snapshot: Block state (one button snapshot per row).
+        """
+        created: list[SnapshotButton] = []
+        for row, button_snapshot in enumerate(snapshot.copy_buttons):
+            button = self.copy_button(row)
+            if button is None:
+                button = SnapshotButton(self._table)
+                button.clicked.connect(partial(self._emit_copy, row))
+                self._table.setIndexWidget(self._model.index(row, COPY_COLUMN), button)
+                created.append(button)
+            button.apply(button_snapshot)
+        if created:
+            insert_before(self._read, created)
+            self._table.horizontalHeader().resizeSection(COPY_COLUMN, created[0].sizeHint().width())
+
+    def _emit_copy(self, row: int) -> None:
+        """Send the site of a row.
+
+        Args:
+            row: Row whose button was clicked.
+        """
+        if row < len(self._row_keys):
+            self.copy_requested.emit(self._row_keys[row])
 
     def _configure_table(self) -> None:
         """Read-only rows, no sorting; the site column takes the free width."""

@@ -133,10 +133,10 @@ def make_settings_section(**changes: LogLevelEnum | bool) -> SettingsSection:
 def make_lock_section(**changes: int) -> LockSection:
     section = LockSection(
         max_sites=200,
-        free_minutes=30,
+        free_minutes=45,
         free_window_minutes=180,
         min_free_seconds=60,
-        relock_retry_seconds=60,
+        relock_retry_seconds=30,
         helper_timeout_ms=30_000,
         challenge_terms=3,
         challenge_min_term=1,

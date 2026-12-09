@@ -78,6 +78,7 @@ class LockPage(QWidget):
         self._status.action_requested.connect(presenters.status.on_action_requested)
         self._sites.text_edited.connect(presenters.sites.on_text_edited)
         self._top_sites.action_requested.connect(presenters.top_sites.on_action_requested)
+        self._top_sites.copy_requested.connect(presenters.top_sites.on_copy_requested)
         renderer.register(RenderSectionEnum.LOCK_STATUS, presenters.status.build_snapshot, self._status.render_snapshot)
         renderer.register(RenderSectionEnum.LOCK_SITES, presenters.sites.build_snapshot, self._sites.render_snapshot)
         renderer.register(RenderSectionEnum.LOCK_HOSTS, presenters.hosts.build_snapshot, self._hosts.render_snapshot)

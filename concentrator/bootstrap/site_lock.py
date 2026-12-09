@@ -46,6 +46,7 @@ from concentrator.presentation.site_lock.top_sites_presenter import TopSitesPres
 from concentrator.presentation.site_lock.unlock_presenter import UnlockPresenter
 from concentrator.presentation.storage.shutdown_presenter import ShutdownPresenter
 from concentrator.ui.support.modal_host import DialogRunner
+from concentrator.ui.support.qt_clipboard import QtClipboard
 from concentrator.ui.windows.unlock_dialog import UnlockWindow
 
 
@@ -178,7 +179,7 @@ def _presenters(
         status=status,
         sites=sites,
         hosts=HostsInfoPresenter(translator, engine, formatter),
-        top_sites=TopSitesPresenter(translator, core.gate, core.renderer, top_sites, formatter),
+        top_sites=TopSitesPresenter(translator, core.gate, core.renderer, top_sites, formatter, QtClipboard()),
         unlock=unlock,
     )
 

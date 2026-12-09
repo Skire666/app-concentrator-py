@@ -16,7 +16,7 @@ def test_defaults_convert_the_ini_minutes_and_hours() -> None:
     assert defaults.limits.max_sites == 200
     assert defaults.limits.free_time == FreeTimeQuota(allowance_seconds=1200, window_seconds=10_800, minimum_seconds=60)
     assert defaults.challenge == ChallengeBounds(terms=3, min_term=1, max_term=9)
-    assert (defaults.history_seconds, defaults.top_sites_count, defaults.relock_retry_seconds) == (86_400, 5, 60)
+    assert (defaults.history_seconds, defaults.top_sites_count, defaults.relock_retry_seconds) == (86_400, 5, 30)
 
 
 def test_a_challenge_has_the_configured_number_of_terms() -> None:

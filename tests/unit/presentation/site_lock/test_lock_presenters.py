@@ -45,9 +45,9 @@ def test_an_unblocked_page_lets_the_user_lock() -> None:
     status = setup.status()
 
     assert status.state == "en:lock.state.unlocked"
-    assert status.quota == "en:lock.quota.available(left=30,allowance=30,window=3)"
+    assert status.quota == "en:lock.quota.available(left=45,allowance=45,window=3)"
     assert (status.lock.enabled, status.unlock.enabled, status.free.enabled) == (True, False, False)
-    assert status.free.tooltip == "en:action.lock_free_start.tooltip(allowance=30,window=3)"
+    assert status.free.tooltip == "en:action.lock_free_start.tooltip(allowance=45,window=3)"
     assert not setup.ui.sites.build_snapshot().read_only
 
 
@@ -165,11 +165,11 @@ def test_free_time_shows_its_countdown_and_the_end_button() -> None:
     setup.backend.clock.advance(seconds=65)
 
     status = setup.status()
-    assert status.state == "en:lock.state.free(time=00:28:55)"
+    assert status.state == "en:lock.state.free(time=00:43:55)"
     assert status.free.action is ActionIdEnum.LOCK_FREE_END
     assert status.free.enabled
     assert status.message.startswith("en:lock.message.free(time=")
-    assert status.quota == "en:lock.quota.available(left=28,allowance=30,window=3)"
+    assert status.quota == "en:lock.quota.available(left=43,allowance=45,window=3)"
 
 
 def test_free_time_over_and_a_declined_relock_say_when_it_is_asked_again() -> None:
@@ -177,7 +177,7 @@ def test_free_time_over_and_a_declined_relock_say_when_it_is_asked_again() -> No
     setup.click(ActionIdEnum.LOCK_FREE_START)
     setup.backend.worker.run_all()
     setup.backend.hosts.refusals.append(ErrorCodeEnum.LOCK_ELEVATION_CANCELLED)
-    setup.backend.clock.advance(seconds=30 * 60)
+    setup.backend.clock.advance(seconds=45 * 60)
     setup.backend.engine.tick()
     setup.backend.worker.run_all()
 
@@ -192,7 +192,7 @@ def test_a_refused_click_is_shown_until_the_state_changes() -> None:
     setup = Setup(blocked=("a.com",))
     setup.backend.engine.start_free_time()
     setup.backend.worker.run_all()
-    setup.backend.clock.advance(seconds=30 * 60)
+    setup.backend.clock.advance(seconds=45 * 60)
     setup.backend.engine.tick()
     setup.backend.worker.run_all()
 
@@ -233,7 +233,8 @@ def test_top_sites_are_read_on_click() -> None:
 
     assert (first.caption, first.table.rows, first.title) == ("en:lock.top.empty", (), "en:lock.top.title(hours=24)")
     assert (reading.caption, reading.read.enabled) == ("en:lock.top.reading", False)
-    assert [row.cells for row in read.table.rows] == [("1", "youtube.com", "4")]
+    assert [row.cells for row in read.table.rows] == [("1", "youtube.com", "4", "")]
+    assert [button.tooltip for button in read.copy_buttons] == ["en:action.lock_copy_site.tooltip(site=youtube.com)"]
     assert read.caption.startswith("en:lock.top.read_at(time=")
 
 
@@ -280,3 +281,38 @@ def test_another_data_file_shows_its_own_list() -> None:
     setup.ui.sites.on_data_replaced(UserDataReplacedEvent(path=Path("D:/other.toml")))
 
     assert not setup.ui.sites.build_snapshot().text
+
+
+def test_copy_puts_the_site_of_the_row_in_the_clipboard() -> None:
+    history = FakeBrowserHistory(
+        (UrlVisits(url="https://www.youtube.com/", visits=4), UrlVisits(url="https://reddit.com/", visits=2))
+    )
+    setup = Setup(history=history)
+    top = setup.ui.top_sites
+    top.on_action_requested(int(ActionIdEnum.LOCK_READ_HISTORY))
+    setup.backend.worker.run_all()
+
+    top.on_copy_requested("reddit.com")
+
+    snapshot = top.build_snapshot()
+    assert setup.ui.clipboard.texts == ["reddit.com"]
+    assert snapshot.caption == "en:lock.top.copied(site=reddit.com)"
+    assert not any(button.enabled for button in snapshot.copy_buttons)
+    setup.stack.scheduler.advance(100)
+    assert all(button.enabled for button in top.build_snapshot().copy_buttons)
+
+
+def test_copy_of_a_site_not_listed_is_ignored_and_a_new_reading_clears_the_copy() -> None:
+    setup = Setup(history=FakeBrowserHistory((UrlVisits(url="https://a.com/", visits=1),)))
+    top = setup.ui.top_sites
+    top.on_action_requested(int(ActionIdEnum.LOCK_READ_HISTORY))
+    setup.backend.worker.run_all()
+
+    top.on_copy_requested("evil.com")
+    top.on_copy_requested("a.com")
+    setup.stack.scheduler.advance(100)
+    top.on_action_requested(int(ActionIdEnum.LOCK_READ_HISTORY))
+    setup.backend.worker.run_all()
+
+    assert setup.ui.clipboard.texts == ["a.com"]
+    assert top.build_snapshot().caption.startswith("en:lock.top.read_at(")

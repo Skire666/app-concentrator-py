@@ -1,4 +1,4 @@
-"""Free time: at most an allowance within any sliding window (30 minutes per 3 hours by default)."""
+"""Free time: at most an allowance within any sliding window (``[lock]`` of ``concentrator.ini``)."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass

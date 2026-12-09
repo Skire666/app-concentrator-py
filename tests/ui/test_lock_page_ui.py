@@ -133,3 +133,26 @@ def test_unlock_dialog_asks_again_after_a_wrong_answer(qtbot: QtBot) -> None:
     assert solved
     assert seen == [("en:lock.unlock.question(terms=4 + 7 + 2)", "en:error.lock_answer_wrong")]
     assert window.dialog.windowTitle() == "en:lock.unlock.title"
+
+
+def test_copy_button_of_a_row_copies_its_site(qtbot: QtBot) -> None:
+    harness = ShellHarness()
+    qtbot.addWidget(harness.window)
+    harness.lock.backend.history.visits = (
+        UrlVisits(url="https://www.youtube.com/", visits=3),
+        UrlVisits(url="https://reddit.com/", visits=2),
+    )
+    top = harness.window.lock_page.top_sites_panel
+    top.read_button.click()
+    harness.turn()
+    _settle(harness)
+
+    second = top.copy_button(1)
+    assert second is not None
+    assert second.text() == "en:action.lock_copy_site"
+    second.click()
+    harness.turn()
+
+    assert harness.lock.clipboard.texts == ["reddit.com"]
+    assert top.caption_label.text() == "en:lock.top.copied(site=reddit.com)"
+    assert top.copy_button(2) is None
