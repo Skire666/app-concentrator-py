@@ -9,7 +9,7 @@ messages. The only French content is the UI catalog `assets/i18n/fr.json`.
 Concentrator is a local, single-user, single-window desktop application for **Windows 11**, written in
 **Python 3.14** with **PySide6 (>= 6.11)**. It combines a countdown **timer** with alarms, timer
 **favorites**, an **hourly chime** and a full **TODO list manager**. The focus queue of release 1.0.0 was
-removed (ADR-046).
+removed (ADR-046); the timer, favorites and hourly chime have their own Clock page (ADR-047).
 
 - No network, no console window, no command-line options, one instance only.
 - User data: one TOML file chosen by the user at first launch (default proposed).
@@ -18,12 +18,12 @@ removed (ADR-046).
 - UI languages: English and French, switchable live from the status bar.
 
 ```
-┌────────┬───────────────────────────────────────────┬───────────────────────┐
-│ Module │ Menu A "Focus" (default page)             │                       │
-│ bar    │ Zone 1 (~70 %): TODO manager              │ Zone 2 (~30 %):       │
-│ 100 px │ list tabs · toolbar · table · details     │ timer · favorites ·   │
-│ full   │                                           │ options               │
-│ height │ Menu B "Journal" and Menu C "Settings" replace zones 1 + 2        │
+┌────────┬───────────────────────────────────────────────────────────────────┐
+│ Module │ Menu A "Focus" (default page): TODO manager on the whole width    │
+│ bar    │ list tabs · toolbar · quick add · filters · table · details       │
+│ 100 px │                                                                   │
+│ full   │ "Clock" page: timer · favorites · options in a centered column    │
+│ height │ Menu B "Journal" and Menu C "Settings" take the same place        │
 │        ├───────────────────────────────────────────────────────────────────┤
 │        │ Status bar (1 line): last save state · language button FRA/ENG    │
 └────────┴───────────────────────────────────────────────────────────────────┘
@@ -668,8 +668,9 @@ updated, no TODO comments left without an issue reference.
 
 | Term | Meaning |
 |---|---|
-| Module bar | Left vertical bar (100 px) with the buttons for menus A, B, C |
-| Menu A / Focus page | Zone 1 (TODO manager) + Zone 2 (timer, favorites, options) |
+| Module bar | Left vertical bar (100 px) with the buttons Focus (menu A), Clock, Journal (menu B), Settings (menu C) |
+| Menu A / Focus page | TODO manager on the whole width |
+| Clock page | Timer, favorites and special options (hourly chime) in a centered column (ADR-047) |
 | Menu B / Journal | Application log viewer with level filter |
 | Menu C / Settings | Editable user settings |
 | Preset / favorite | Saved timer duration (default 15, 30, 45 min) |

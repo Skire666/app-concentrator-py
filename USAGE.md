@@ -124,8 +124,9 @@ save.
 
 ## TODO lists
 
-Zone 1 of the Focus page (left) is the TODO manager: your lists as tabs, a toolbar, a quick add field, a
-filter bar, the tasks in a table and, under it, the details and the history of the selected task.
+The Focus page is the TODO manager, on the whole width of the window: your lists as tabs, a toolbar, a quick
+add field, a filter bar, the tasks in a table and, under it, the details and the history of the selected
+task.
 
 ### Lists
 
@@ -148,7 +149,7 @@ filter bar, the tasks in a table and, under it, the details and the history of t
 - **Quick add**: type in the **Add a task...** field above the table and press Enter: the task is added
   to the current list and selected, and the field empties so that you can type the next one. An empty
   field does nothing; a text too long shows why under the field.
-- **New...** (or Ctrl+N anywhere in zone 1) opens the task dialog: the text (several lines; the first line is
+- **New...** (or Ctrl+N anywhere on the Focus page) opens the task dialog: the text (several lines; the first line is
   the title shown in the table, at most 5000 characters in all), the list, and optionally a due date
   (tick **Due date**, then pick it in the calendar) and a due time (tick **Time**; only with a date).
 - **Edit...**, a double click or Enter on a task opens the same dialog. **Save** is enabled once
@@ -252,8 +253,8 @@ first, with their local date and time, for example "06/11/2026 17:45 - Occurrenc
 
 ## The timer
 
-The timer sits at the top of zone 2 of the Focus page: large `HH:MM:SS` digits, a line under them, and
-three buttons that change with the state.
+The timer sits at the top of the **Clock** page (**Réveil** in French), the second button of the module bar:
+large `HH:MM:SS` digits, a line under them, and three buttons that change with the state.
 
 | State | Line under the digits | Left | Middle | Right |
 |---|---|---|---|---|
@@ -272,8 +273,8 @@ three buttons that change with the state.
   itself; with **Restart the countdown after the automatic stop**, the countdown starts again at once.
 - When the timer rings and no Concentrator window is active (window minimized, another application in
   front), the taskbar button flashes until you come back (unless you turned this off on the Settings
-  page). While the Journal or Settings page is shown,
-  the **Focus** button of the module bar is highlighted. Concentrator shows nothing in the notification
+  page). While another page than Clock is shown (Focus, Journal or Settings), the **Clock** button of the
+  module bar is highlighted: open the Clock page to press **OK**, **Restart** or **Snooze**. Concentrator shows nothing in the notification
   area next to the clock: no icon and no Windows notification.
 - After a click, the three timer buttons stay disabled for a tenth of a second, so the second click of
   a quick double click on **Start** does not pause the timer. A click on an enabled button always
@@ -307,8 +308,8 @@ three buttons that change with the state.
 
 ## Favorites
 
-The **Favorites** block, in the lower part of zone 2, shows one button per saved duration (15, 30 and
-45 minutes in a new data file), then **Add...**. The buttons wrap onto several lines when zone 2 is
+The **Favorites** block, under the timer on the Clock page, shows one button per saved duration (15, 30
+and 45 minutes in a new data file), then **Add...**. The buttons wrap onto several lines when the window is
 narrow.
 
 - **One click starts the timer**: the favorite's duration becomes the timer duration (kept for the
@@ -332,7 +333,7 @@ narrow.
 
 ## Hourly chime
 
-The **Special options** block, at the bottom of zone 2, holds **Chime every hour**, the active hours
+The **Special options** block, under the favorites on the Clock page, holds **Chime every hour**, the active hours
 (`08:00 – 20:00` by default) and a **...** button.
 
 - When **Chime every hour** is checked, a short sound plays once at each full hour (`09:00`,
@@ -385,7 +386,7 @@ even over a list or a slider: click the field, then use the keyboard or the mous
   shown in the journal; it applies when you save) and **Flash the taskbar button when the timer rings
   while Concentrator is in the background**. Unchecked, a timer that rings unseen only plays its sound.
 - **Hourly chime**: **Chime every hour** and the chime sound, volume (with **Preview**) and hours, as
-  in the chime settings of the Focus page.
+  in the chime settings of the Clock page.
 - If you leave the page, switch the data file or close Concentrator with unsaved changes, Concentrator
   asks: **Save**, **Discard** or **Cancel** (when closing: **Save and quit**, **Quit without saving** or
   **Cancel**).
@@ -408,11 +409,13 @@ The other sections act at once:
 
 ## The window
 
-- **Module bar** (left, full height): **Focus**, **Journal** and **Settings** switch the page. The
-  button of the visible page is highlighted; the Journal button shows the number of new errors.
-- **Focus** page: zone 1 (TODO lists, left) and zone 2, separated by a splitter you can drag. Zone 2
-  shows, from top to bottom, the timer, the favorites and the special options; the free height stays below
-  them. Zone 1 is the TODO manager (see "TODO lists").
+- **Module bar** (left, full height): **Focus**, **Clock** (**Réveil** in French), **Journal** and
+  **Settings** switch the page. The button of the visible page is checked; the Clock button is highlighted
+  while the timer rings on another page, and the Journal button shows the number of new errors.
+- **Focus** page: the TODO manager on the whole width (see "TODO lists").
+- **Clock** page: from top to bottom, the timer, the favorites and the special options, in a column centered
+  on the page (480 pixels wide, `clock_page_width_px` in `concentrator.ini`, `[ui]`; narrower when the
+  window is); the free height stays below them.
 - **Journal** and **Settings** pages: see above.
 - **Status bar** (bottom, one line): the save state on the left, the language button on the right.
   The button shows the current language (`ENG` or `FRA`); click it to switch every text between
@@ -429,7 +432,7 @@ The other sections act at once:
 ## Keyboard
 
 - **Alt + underlined letter**: in every dialog and on the Settings page, moves to the field of that caption
-  or presses that button; on the module bar, opens Focus, Journal or Settings. Windows underlines the
+  or presses that button; on the module bar, opens Focus, Clock, Journal or Settings. Windows underlines the
   letters when you hold Alt.
 - **Tab** / **Shift+Tab** go through the controls in reading order, from top to bottom and left to right;
   in the task text and the list description, Tab also moves to the next field (no tab character is typed).
@@ -437,7 +440,7 @@ The other sections act at once:
 
 | Where | Keys | Action |
 |---|---|---|
-| Zone 1 of the Focus page | Ctrl+N | New task |
+| Focus page | Ctrl+N | New task |
 | Quick add field | Enter | Add the task |
 | Task table | Enter, double click | Edit the task |
 | Task table | Space | Mark done or reopen |

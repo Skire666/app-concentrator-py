@@ -12,8 +12,13 @@ Data file schema version 2 (planned release 2.0.0).
 
 - The focus queue: the list under the timer, the star column of the task table, **Add to focus** and
   **Remove from focus**, **Use for focus quick add** in the tab menu, the focus lines of the task history
-  and the `[focus]` section of `concentrator.ini`. Zone 2 shows the timer, the favorites and the special
-  options.
+  and the `[focus]` section of `concentrator.ini`.
+
+### Added
+
+- A **Clock** page (**Réveil** in French), second in the module bar: the timer, the favorites and the
+  special options in a column centered on the page (`clock_page_width_px` in `concentrator.ini`, `[ui]`). Its
+  button is highlighted while the timer rings and another page is shown.
 
 ### Changed
 
@@ -22,6 +27,8 @@ Data file schema version 2 (planned release 2.0.0).
 - `concentrator.ini` has no `[focus]` section and eight task column widths: an ini of version 1.0.0 stops
   the start. Use the one shipped with the new version.
 - The task table columns go back to their default widths and order once.
+- The Focus page shows only the TODO manager, on the whole width; the timer, the favorites and the special
+  options moved to the Clock page. `concentrator.ini` has no `zone1_ratio_percent` key any more.
 
 ## [1.0.0] - 2026-11-12
 

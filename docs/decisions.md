@@ -1466,3 +1466,44 @@ superseded.
   over).
 - Consequences: no way back to 1.0.0 with a data file written by this version; the README screenshot of the
   Focus page must be taken again.
+
+## ADR-047 — The timer moves to its own Clock page
+
+- Status: accepted, owner request (2026-12-09): "Déplace tout le panneau avec le réveil dans un nouveau
+  module [...] sous le module Focus. L'ancien espace dans le module Focus est utilisé pour faire tenir en
+  largeur toute la liste des tâches." Plan approved the same day ("Suit tes recommandations"). Amends ADR-038
+  item 2 (the highlighted module button), ADR-041 item 1 (scope of Ctrl+N) and ADR-046 item 1 (zone 2).
+  Branch `clock-page`.
+- Context: the Focus page split its width between the TODO manager (zone 1, 70 %) and zone 2 (timer,
+  favorites, special options) with a splitter. The owner wants the whole width for the tasks and a module
+  dedicated to the timer.
+- Decision:
+  1. **A fourth page, Clock**, second in the module bar (Focus, Clock, Journal, Settings). It shows the timer,
+     the favorites and the special options from top to bottom, in a column centered on the page; the free
+     height stays below. `ClockPage` (`ui/windows/clock_page.py`) wires the three panels to their
+     presenters, as `JournalPage` does.
+  2. **The Focus page is the TODO manager alone**, on the whole width: no horizontal splitter, no zone 2.
+     Ctrl+N works anywhere on the page.
+  3. **Width of the column**: `ui.clock_page_width_px` (480 by default, 320 to 10,000), carried by
+     `TimerLayout.page_width_px`; the column narrows with the page. At full page width the three timer
+     buttons would stretch over about 1,300 pixels.
+  4. **Ringing**: the Clock button, no longer the Focus button, is highlighted while the timer rings and
+     another page is shown (Focus included). Concentrator does not switch to the Clock page by itself: a
+     switch could interrupt typing, and the Settings page may refuse to be left (ADR-040).
+  5. **Names and keys**: "Cloc&k" in English, "Réve&il" in French, with the tooltips "Timer, favorites and
+     hourly chime" / "Minuteur, favoris et carillon horaire"; the Focus tooltip becomes "TODO lists" / "Listes
+     de tâches". K and I are the only letters of these words still free on the module bar and the Settings
+     page (`tests/architecture/test_mnemonics.py`). New icon `assets/icons/module-clock.svg` (an alarm
+     clock, in the style of the three others), rendered by the build self-check like them.
+  6. **Numbers**: `ShellPageEnum.CLOCK = 4` and `ActionIdEnum.SHELL_SHOW_CLOCK = 101` (89 is the last action
+     in use, 90 to 100 are retired by ADR-046). The order of the bar and of the stacked pages comes from
+     `PAGE_ACTIONS`, not from the values.
+  7. **Removed**: `ui.zone1_ratio_percent` (an ini that still has it stops the start, like any unknown key;
+     an ini of release 1.0.0 is already refused since ADR-046) and the layout key `layout/focus_page/splitter`,
+     which stays unread in `ui-state.ini` until "Reset layout" removes `layout/*`.
+- Alternatives: keep zone 2 collapsible inside the Focus page (the owner asked for a separate module); a
+  full-width Clock page (stretched buttons); switch to the Clock page when the timer rings (see item 4);
+  the names "Timer" / "Minuteur", already used by the dialogs (the owner kept Clock / Réveil).
+- Consequences: on the Focus page the countdown is not visible; the sound, the highlighted Clock button and
+  the flashing taskbar button (when Concentrator is in the background) tell that the timer rings. The README
+  screenshots of the Focus and Clock pages must be taken.
