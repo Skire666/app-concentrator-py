@@ -252,7 +252,9 @@ def build_helper(version: str) -> bool:
     if HELPER_DIR.exists():
         shutil.rmtree(HELPER_DIR)
     shutil.move(HELPER_DIST_DIR / HELPER_NAME, HELPER_DIR)
-    print(f"=== Hosts helper: {HELPER_EXE} ({_size(HELPER_DIR) / BYTES_PER_MB:.1f} MB)")
+    removed = trim_bundle(HELPER_DIR)
+    size_mb, removed_mb = _size(HELPER_DIR) / BYTES_PER_MB, removed / BYTES_PER_MB
+    print(f"=== Hosts helper: {HELPER_EXE} ({size_mb:.1f} MB, {removed_mb:.1f} MB removed)")
     return True
 
 
