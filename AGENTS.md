@@ -9,9 +9,11 @@ messages. The only French content is the UI catalog `assets/i18n/fr.json`.
 Concentrator is a local, single-user, single-window desktop application for **Windows 11**, written in
 **Python 3.14** with **PySide6 (>= 6.11)**. It combines a countdown **timer** with alarms, timer
 **favorites**, an **hourly chime** and a full **TODO list manager**. The focus queue of release 1.0.0 was
-removed (ADR-046); the timer, favorites and hourly chime have their own Clock page (ADR-047).
+removed (ADR-046); the timer, favorites and hourly chime have their own Clock page (ADR-047). The **Lock**
+page blocks distracting sites through the Windows hosts file (ADR-048).
 
-- No network, no console window, no command-line options, one instance only.
+- No network, no console window, no command-line options, one instance only. Concentrator never runs
+  elevated: each change of the hosts file starts the small hosts helper with one UAC request (ADR-048).
 - User data: one TOML file chosen by the user at first launch (default proposed).
 - Qt-only UI state (geometry, splitters, column widths, sorts): QSettings `.ini`.
 - Application constants: shipped `concentrator.ini` (editable without redeploying).
@@ -21,7 +23,7 @@ removed (ADR-046); the timer, favorites and hourly chime have their own Clock pa
 ┌────────┬───────────────────────────────────────────────────────────────────┐
 │ Module │ Menu A "Focus" (default page): TODO manager on the whole width    │
 │ bar    │ list tabs · toolbar · quick add · filters · table · details       │
-│ 100 px │                                                                   │
+│ 100 px │ "Lock" page: state · free time · sites · hosts file · top sites   │
 │ full   │ "Clock" page: timer · favorites · options in a centered column    │
 │ height │ Menu B "Journal" and Menu C "Settings" take the same place        │
 │        ├───────────────────────────────────────────────────────────────────┤
@@ -93,13 +95,15 @@ concentrator/
 │   │                     ValidationResult, DataResult, ids, MultilineText, Identified protocol
 │   ├── timer/            TimerConfig, TimerSession, TimerPreset(+Collection), HourlyChime, *Rules
 │   ├── todo/             TaskList, Task, TaskEvent, Recurrence, LinkTarget, collections, *Rules
-│   └── settings/         UserSettings, LanguageEnum, UserSettingsRules
+│   ├── settings/         UserSettings, LanguageEnum, UserSettingsRules
+│   └── site_lock/        SiteLock, HostName, BlockedSites, FreeTimeLedger, UnlockChallenge, SiteLockRules
 ├── application/
 │   ├── ports/            Protocols implemented by infrastructure (readers, writers, clock, ...)
 │   ├── common/           EventBus, events, AppConfig (plain frozen dataclasses)
 │   ├── storage/          load/recover/save coordination (SaveCoordinator, StartupCommands,
 │   │                     ExternalChangeCommands, startup plan, storage events)
-│   └── timer/ todo/ settings/ journal/   *_commands.py (writes), *_queries.py (reads)
+│   └── timer/ todo/ settings/ journal/ site_lock/   *_commands.py (writes), *_queries.py (reads),
+│                         runtime engines (TimerEngine, ChimeService, SiteLockEngine)
 ├── infrastructure/
 │   ├── persistence/      TOML codec, pydantic schemas, mappers, atomic writer, writer thread,
 │   │                     in-memory UserDataStore, readers/writers
@@ -108,19 +112,23 @@ concentrator/
 │   ├── logging/          setup, ring buffer handler, exception hooks
 │   ├── system/           SystemClock, Uuid7IdGenerator, AppPaths, Windows shell helpers (ctypes)
 │   ├── audio/            MiniaudioSoundPlayer (MP3 playback on miniaudio, ADR-045)
+│   ├── hosts/            hosts file block (bytes), safe rewriting, request files of the elevated
+│   │                     helper, ElevatedHostsFile (ADR-048)
+│   ├── browser/          ChromeHistoryReader (sqlite3 on a copy of the history)
 │   └── qt/               Qt-backed driven adapters: attention, single instance, scheduler,
 │                         main-thread dispatcher, link opener, QSettings stores, Qt log bridge
 ├── presentation/         Qt-free view logic
 │   ├── ports/            Protocols implemented by ui (DialogPort, ...)
 │   ├── common/           RenderCoordinator, ActionGate, ActionIdEnum, RenderSectionEnum,
 │   │                     FormState, ButtonSnapshot, formatters
-│   └── shell/ storage/ timer/ todo/ journal/ settings/   *_presenter.py, *_snapshot.py, *_form.py
+│   └── shell/ storage/ timer/ todo/ journal/ settings/ site_lock/   *_presenter.py, *_snapshot.py
 ├── ui/                   Qt widgets only
 │   ├── windows/          MainWindow, pages and dialogs: compose panels, wire signals
 │   ├── panels/           compose widgets, expose signals, render_snapshot(snapshot)
 │   ├── widgets/          small reusable controls, SnapshotTableModel
 │   └── support/          styles, icons, Qt helpers, QtDialogService (implements DialogPort)
-└── bootstrap/            composition root: startup sequence, wiring, shutdown
+├── bootstrap/            composition root: startup sequence, wiring, shutdown
+└── hosts_helper/         entry point of ConcentratorHostsHelper.exe, the only code run elevated (ADR-048)
 ```
 
 ## 4. Architecture
@@ -146,15 +154,16 @@ and `infrastructure -> application -> domain`. `bootstrap` wires everything.
 | `domain` | stdlib, `domain` | `application`, `infrastructure`, `presentation`, `ui`, `bootstrap`, `PySide6`, `shiboken6`, `pydantic`, `tomllib` |
 | `application` | stdlib, `domain`, `application` | `infrastructure`, `presentation`, `ui`, `bootstrap`, `PySide6`, `shiboken6`, `pydantic`, `tomllib` |
 | `presentation` | stdlib, `domain`, `application` | `infrastructure`, `ui`, `bootstrap`, `PySide6`, `shiboken6`, `pydantic`, `tomllib` |
-| `infrastructure` (except `qt`) | stdlib, `domain`, `application`, `pydantic` (persistence, config), `tomllib` (persistence only), `miniaudio` (`infrastructure.audio` only) | `presentation`, `ui`, `bootstrap`, `PySide6`, `shiboken6` |
+| `infrastructure` (except `qt`) | stdlib, `domain`, `application`, `pydantic` (persistence, config), `tomllib` (persistence only), `miniaudio` (`infrastructure.audio` only), `sqlite3` (Chrome history reader only), `winreg` (hosts path only) | `presentation`, `ui`, `bootstrap`, `PySide6`, `shiboken6` |
 | `infrastructure.qt` | stdlib, `domain`, `application`, `PySide6` | `presentation`, `ui`, `bootstrap`, `pydantic`, `tomllib` |
 | `ui` | stdlib, `presentation`, `PySide6` | `domain`, `application`, `infrastructure`, `bootstrap`, `pydantic`, `tomllib` |
 | `ui.widgets` | + `ui.support` | `ui.panels`, `ui.windows` |
 | `ui.panels` | + `ui.widgets`, `ui.support` | `ui.windows` |
 | `bootstrap` | everything | — (only `__main__` imports it) |
+| `hosts_helper` | stdlib, `domain`, `infrastructure.hosts`, `infrastructure.system` | `application`, `presentation`, `ui`, `bootstrap`, `PySide6`, `pydantic`, `tomllib`, `miniaudio` |
 
-Feature isolation in the domain: `domain.timer` and `domain.todo` never import each other; `domain.common`
-imports no other feature.
+Feature isolation in the domain: `domain.timer`, `domain.todo` and `domain.site_lock` never import each
+other; `domain.common` imports no other feature.
 
 Ports live in the layer that consumes them. Adapters explicitly subclass the Protocol they implement
 (so basedpyright checks conformance at definition) and mark methods with `@override`.
@@ -233,8 +242,8 @@ class DataResult[T]:
 - `SeverityEnum`: `UNKNOWN=-1, UNSET=0, SKIPPED=1, SUCCESS=2, WARNING=3, ERROR=4, CRITICAL=5`.
   Worst severity = highest value; `UNKNOWN` is treated as `ERROR` by `is_failure`.
 - `ErrorCodeEnum` uses numeric ranges: `1xxx` common validation, `2xxx` storage, `3xxx` config and
-  i18n, `4xxx` timer, `5xxx` todo, `7xxx` system (links, audio, instance). `6xxx` (the focus queue,
-  ADR-046) is never reused.
+  i18n, `4xxx` timer, `5xxx` todo, `7xxx` system (links, audio, instance), `8xxx` site lock (sites, free
+  time, hosts file, administrator request, browser history). `6xxx` (the focus queue, ADR-046) is never reused.
 - Every code has a UI message key `error.<code_name_lowercase>` in both catalogs (tested).
 - Never discard a returned `ValidationResult` or `DataResult`: handle it, propagate it, or log it.
 
@@ -258,7 +267,9 @@ class DataResult[T]:
 `SoundPlayerPort` (plays a `SoundPlayback`: candidate files tried in order, then the system beep),
 `SoundCatalogPort` (built-in sounds, file of a `SoundRef`), `AttentionPort`
 (`is_application_active`, `request_attention`), `LinkOpenerPort` (`open_folder`, `open` for the links of the tasks),
-`ViewPreferencesPort` (string key-value, `remove_group`), `UserDataFilePort`, and one `*ReaderPort` /
+`ViewPreferencesPort` (string key-value, `remove_group`), `UserDataFilePort`, `BackgroundWorkerPort` (blocking
+jobs on the writer thread), `HostsFilePort` (`inspect`, `lock`, `unlock`; changes ask for administrator rights),
+`BrowserHistoryPort`, `RandomNumberPort`, and one `*ReaderPort` /
 `*WriterPort` pair per aggregate. Presenters use `presentation.ports` (`DialogPort`, `ClipboardPort`,
 ...), implemented by `ui.support`.
 
@@ -302,6 +313,9 @@ Writers of aggregates changed in bulk (tasks, lists) also expose `update_many(en
 - miniaudio plays each sound from its own native audio thread, which calls the sound generator of
   `infrastructure/audio/` (ADR-045). The generator never raises and touches no shared state; the end of a
   sound comes back through `MainThreadDispatcherPort`.
+- The writer thread also runs the blocking jobs of the Lock page through `BackgroundWorkerPort`: each change
+  of the hosts file (the UAC request and the elevated helper it waits for) and the reading of the Chrome
+  history (ADR-048). The helper is a separate process, never a thread.
 - No other threads without an approved decision in `docs/decisions.md`.
 
 ## 7. Infrastructure
@@ -419,6 +433,22 @@ silent code-level defaults for ini keys.
 - `sys.excepthook` and `threading.excepthook` log CRITICAL with traceback and show an error dialog.
   `logging.captureWarnings(True)`, Qt messages routed to the `qt` logger, `faulthandler` to a file.
 - Log messages are English, technical, and never contain the content of user tasks.
+
+### 7.6 Hosts file and the elevated helper (ADR-048)
+
+- The hosts file comes from the registry (`DataBasePath` of the TCP/IP parameters). Concentrator reads it
+  itself; every change runs in `hosts-helper/ConcentratorHostsHelper.exe` (`-m concentrator.hosts_helper` in
+  development), started with `ShellExecuteExW` and the `runas` verb: one UAC request per change.
+- The application writes a JSON request in `paths.lock_exchange_dir` and passes its path; the helper checks
+  everything again (action, names, retries, size; blocking addresses `0.0.0.0` and `::` only; hosts path from
+  the registry), refuses a redirected folder, writes its answer next to the request without overwriting, and
+  empties the DNS cache. Both files are deleted afterwards.
+- Format: one block between two marker comments at the end of the file, each site with and without `www.`;
+  the rest of the file is bytes and never rewritten; unlock removes the block only. `hosts.concentrator.bak`
+  (the file without the block) is written before each lock; the new content goes through
+  `hosts.concentrator.tmp`, a check and `os.replace` with the `[storage]` retries.
+- Log messages give counts, never the sites; the Chrome history is copied to a temporary folder, read, and
+  forgotten.
 
 ## 8. Presentation and UI
 
@@ -632,8 +662,10 @@ uv run python scripts/clean.py --all  # also removes .venv
 to `Concentrator.exe`, uses `assets/icons/concentrator.ico`, writes the spec file and the Windows version
 resource (from `pyproject.toml`) into `build/`, removes the Qt parts Concentrator never loads
 (`TRIMMED_QT_PARTS`, ADR-044), and fails if the frozen app cannot locate its ini, catalogs and sounds,
-decode MP3 or render its SVG icons (smoke run with the environment variable `CONCENTRATOR_SELF_CHECK=1`;
-the app itself accepts no command-line option).
+decode MP3, render its SVG icons, run SQLite or find the hosts helper (smoke run with the environment
+variable `CONCENTRATOR_SELF_CHECK=1`; the app itself accepts no command-line option). It also builds
+`ConcentratorHostsHelper` (standard library only) into `dist/Concentrator/hosts-helper/` and checks that it
+starts (no argument: exit code 2, the hosts file untouched).
 
 ## 15. Workflow for agents
 
@@ -668,8 +700,11 @@ updated, no TODO comments left without an issue reference.
 
 | Term | Meaning |
 |---|---|
-| Module bar | Left vertical bar (100 px) with the buttons Focus (menu A), Clock, Journal (menu B), Settings (menu C) |
+| Module bar | Left vertical bar (100 px) with the buttons Focus (menu A), Lock, Clock, Journal (menu B), Settings (menu C) |
 | Menu A / Focus page | TODO manager on the whole width |
+| Lock page | Sites blocked through the hosts file, free time, unlock question, most visited sites (ADR-048) |
+| Hosts helper | `ConcentratorHostsHelper.exe`, started with one UAC request for one change of the hosts file |
+| Free time | Sites unblocked for the time left of 30 min per sliding 3 h, blocked again at its end |
 | Clock page | Timer, favorites and special options (hourly chime) in a centered column (ADR-047) |
 | Menu B / Journal | Application log viewer with level filter |
 | Menu C / Settings | Editable user settings |

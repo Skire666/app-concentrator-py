@@ -1512,3 +1512,85 @@ superseded.
 - Consequences: on the Focus page the countdown is not visible; the sound, the highlighted Clock button and
   the flashing taskbar button (when Concentrator is in the background) tell that the timer rings. The README
   screenshots of the Focus and Clock pages must be taken.
+
+## ADR-048 — The Lock page blocks sites through the hosts file
+
+- Status: accepted, owner request (2026-12-09): "Créer un nouveau module, qui se nomme Lock (ou Verrou en FRA).
+  Le mettre en-dessous du module Focus. Objectif : bloquer l'accès à des URLs en utilisant le fichier hosts sur
+  windows 11." Plan approved the same day with one choice of the owner: "je veux option A) : Demander l'UAC à
+  chaque action. Pour le reste, suit tes recommandations." Branch `lock-page`.
+- Context: the owner wants to block distracting sites from Concentrator: a list of sites written into the
+  Windows hosts file, an unlock guarded by a small sum to type, 30 minutes of free time per sliding 3 hours,
+  and the 10 sites most visited in Chrome over the last 24 hours. Writing the hosts file needs administrator
+  rights; Concentrator must not run elevated for that (an elevated Concentrator would open the links of the
+  tasks in an elevated browser, and its `%APPDATA%` would follow the account used to elevate).
+- Decision:
+  1. **A fifth page, Lock**, second in the module bar (Focus, Lock, Clock, Journal, Settings): "&Lock" /
+     "Verr&ou", padlock icon `module-lock.svg`. `ShellPageEnum.LOCK = 5`, `ActionIdEnum` 102 to 109,
+     `RenderSectionEnum` 24 to 28 (23 stays retired). L, O, C and K were all taken on the Settings page, so the
+     English "Last chime at" moves its Alt letter to H ("Last c&hime at").
+  2. **One UAC request per change** (option A): Lock, Unlock, the start and the end of the free time each
+     start the **hosts helper** with `ShellExecuteExW` and the `runas` verb. The helper is a separate small
+     program, `hosts-helper/ConcentratorHostsHelper.exe` next to `Concentrator.exe` (standard library only,
+     built by `scripts/build.py`; `pythonw -m concentrator.hosts_helper` in development). It takes one argument,
+     the path of a JSON request written in `paths.lock_exchange_dir`, applies it, empties the DNS cache and
+     writes its answer next to the request; the application keeps accepting no command-line option. A declined
+     request changes nothing (`LOCK_ELEVATION_CANCELLED`). At the end of the free time, a declined request is
+     asked again `lock.relock_retry_seconds` later (60 s).
+  3. **The helper trusts nothing in the request**: the action, every name (same `SiteLockRules` as the list),
+     the retry values and the size are checked again; names can only be written with `0.0.0.0` and `::`;
+     the hosts path comes from the registry (`DataBasePath` of the TCP/IP parameters), never from the
+     request; it refuses a redirected exchange folder (junction or link) and never overwrites an existing
+     answer.
+  4. **Hosts file format**: a block between two comment lines (`# >>> Concentrator: blocked sites (do not edit
+     this block) >>>` and `# <<< Concentrator: end of blocked sites <<<`) at the end of the file, one line per
+     name and address: each site with and without `www.`, for IPv4 (`0.0.0.0`) and IPv6 (`::`). The rest of the
+     file is handled as bytes and never rewritten; a name already mapped by the user's lines is not repeated.
+     Unlocking removes the block only, which gives back the original bytes when the file ended with a line
+     break (a missing final line break is added). A missing or repeated marker (`LOCK_HOSTS_BLOCK_DAMAGED`) or
+     a UTF-16 file (`LOCK_HOSTS_ENCODING_UNSUPPORTED`) is never written.
+  5. **Safe writing**: before each lock, the file without the block is copied to `hosts.concentrator.bak`
+     next to it (a failed copy stops the lock); the new content goes to `hosts.concentrator.tmp`, is checked,
+     then replaces the file with `os.replace`, retried with the `[storage]` retry values.
+  6. **State**: the hosts file tells whether the sites are blocked; it is read at start and each time the
+     page is shown. Only the free time lives in memory: Concentrator does not resume after a crash (owner
+     request), the hosts file is then left as it is.
+  7. **Free time**: its length is fixed when it starts, the time left of the allowance (`lock.free_minutes`
+     within `lock.free_window_minutes`, at least `lock.min_free_seconds` to start). "End free time" blocks the
+     sites again and keeps the rest. Periods are stored in `[site_lock]` (planned end at start, real end when
+     the block is back, late included), so restarting does not reset the allowance. Quitting Concentrator,
+     or opening another data file, during the free time blocks the sites again first (one UAC request); at the
+     end of the Windows session no request can be shown, so nothing is done then (deviation from the plan).
+  8. **List**: stored in `[site_lock]` when the user clicks Lock (no separate save); read-only while the sites
+     are blocked or free. Names are normalized (scheme, path, port, user and final dot removed, lower case);
+     wildcards and IP addresses are refused; an accented name must be typed in its `xn--` form (the plan
+     converted it to punycode; the domain would have had to catch the exceptions of the `idna` codec).
+  9. **Unlock question**: `lock.challenge_terms` numbers between `lock.challenge_min_term` and
+     `lock.challenge_max_term` (3 numbers from 1 to 9) drawn with `secrets`; a wrong answer draws new numbers.
+     Also asked to unlock during the free time; not asked for the free time.
+  10. **Most visited sites**: `paths.chrome_history_file` (Default profile) and its journal are copied to a
+      temporary folder and read with `sqlite3` (visits since `lock.history_hours`, frames inside pages left
+      out), grouped by host without `www.`, `lock.top_sites_count` shown. Nothing is stored or logged.
+  11. **Threads**: every hosts change, the UAC request it waits for and the history reading run on the
+      existing writer thread, through the new `BackgroundWorkerPort` that `WriterThread` implements; no new
+      thread. A UAC request left open delays a save of the data file until it is answered.
+  12. **Data file**: an optional `[site_lock]` section (`sites`, `free_periods`); schema version 2 is kept
+      (additive section; a file without it gets it at the next save). New ini section `[lock]` and keys
+      `paths.lock_exchange_dir` and `paths.chrome_history_file`.
+  13. **Errors**: category `LOCK = 8`, codes `8xxx` (sites, free time and question `80xx`, hosts file `81xx`,
+      administrator request and helper `82xx`, browser history `83xx`).
+  14. **Guards**: furryp isolates `domain.site_lock` from the other features and keeps `concentrator.hosts_helper`
+      free of Qt, pydantic, the application and the presentation (owner approval through "suit tes
+      recommandations"); architecture tests: only the Chrome reader imports `sqlite3`, only the hosts path
+      reads the registry, only the elevation adapter uses `runas`; the file writers list names the new
+      adapters.
+- Alternatives: run Concentrator elevated (links opened elevated, another `%APPDATA%`); give the user write
+  access to the hosts file (any program could then redirect a bank site); a scheduled task with the highest
+  rights or a Windows service (one UAC request only, but more to install, update and remove: the owner chose
+  option A); restoring `hosts.bak` to unlock (would lose the lines other programs, such as Docker, added in the
+  meantime).
+- Consequences: each change shows the Windows UAC request (from a background window it may only flash in the
+  taskbar); declining it at the end of the free time keeps the sites open until accepted. A connection already
+  open in a browser (a video playing) may go on until the page is reloaded; Chrome watches the hosts file
+  itself. Sub-domains (`m.youtube.com`) must be listed one by one. Changing the Windows clock can bypass the
+  free time allowance. The bundle grows by the helper (about 8 MB) and SQLite.

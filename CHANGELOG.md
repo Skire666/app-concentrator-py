@@ -10,12 +10,20 @@ Data file schema version 2 (planned release 2.0.0).
 
 ### Added
 
+- A **Lock** page (**Verrou** in French), second in the module bar: blocks the sites of a list through the
+  Windows hosts file (each site with and without `www.`, IPv4 and IPv6), unlocks after a small sum to type,
+  gives 30 minutes of free time per 3 hours, and lists the 10 sites most visited in Chrome over the last 24
+  hours. Each change of the hosts file asks Windows for administrator rights through a small helper,
+  `hosts-helper\ConcentratorHostsHelper.exe`; Concentrator itself never runs elevated. The data file gains a
+  `[site_lock]` section; `concentrator.ini` gains a `[lock]` section and `lock_exchange_dir` and
+  `chrome_history_file` in `[paths]`.
 - A **Clock** page (**Réveil** in French), second in the module bar: the timer, the favorites and the
   special options in a column centered on the page (`clock_page_width_px` in `concentrator.ini`, `[ui]`). Its
   button is highlighted while the timer rings and another page is shown.
 
 ### Changed
 
+- In English, **Last chime at** is reached with Alt+H instead of Alt+L (Alt+L opens the Lock page).
 - The data file is at schema version 2, without the `[[focus_queue]]` section. A data file of version 1.0.0
   is refused and left untouched: start with a new data file. Version 1.0.0 refuses a file of version 2.
 - `concentrator.ini` has no `[focus]` section and eight task column widths: an ini of version 1.0.0 stops

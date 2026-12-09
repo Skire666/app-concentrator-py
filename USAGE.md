@@ -8,7 +8,8 @@ filtered, and the folders and web addresses written in them open in one click.
 
 ## Installing, updating and removing
 
-Concentrator runs on Windows 11 (64-bit). It needs no Python and no administrator rights.
+Concentrator runs on Windows 11 (64-bit). It needs no Python and no administrator rights; only the changes of the
+Lock page ask Windows for administrator rights, each time (see "The Lock page").
 
 - **Install**: unzip `Concentrator-<version>-win64.zip` into a folder of your choice, for example
   `%LOCALAPPDATA%\Programs\Concentrator`, and run `Concentrator\Concentrator.exe`. Pin it to the taskbar
@@ -21,7 +22,8 @@ Concentrator runs on Windows 11 (64-bit). It needs no Python and no administrato
   `concentrator.ini` replaces yours: if you edited it, copy your values into the new file (keys may have
   been added). A data file written by a newer version is refused and left untouched. Version 2.0.0 removed
   the focus queue and reads no data file written by version 1.0.0: start with a new data file.
-- **Remove**: delete the `Concentrator` folder. Delete `%APPDATA%\Concentrator` and
+- **Remove**: if the Lock page blocks sites, unlock them first (the hosts file of Windows keeps the block
+  otherwise). Then delete the `Concentrator` folder. Delete `%APPDATA%\Concentrator` and
   `%LOCALAPPDATA%\Concentrator` too if you no longer want your data, backups and logs (your data file may
   be elsewhere if you chose another place).
 
@@ -251,6 +253,41 @@ occurrences, reopenings, archiving, moves, copies): the last 10 events, the crea
 first, with their local date and time, for example "06/11/2026 17:45 - Occurrence 3 completed (due
 10/11/2026, next 17/11/2026)".
 
+## The Lock page
+
+The **Lock** page (**Verrou** in French), the second button of the module bar, blocks the sites you list by
+writing them into the hosts file of Windows: the browsers then reach nothing at those addresses.
+
+- **The list**: one site per line, such as `www.youtube.com` or `reddit.com`. You can paste a full address
+  (`https://www.youtube.com/watch?v=...`): only the site is kept. Each site is blocked with and without `www.`;
+  other sub-domains must be listed one by one (`m.youtube.com`), because the hosts file knows no wildcard. An
+  IP address, a `*` or a name without a dot is refused, with the number of its line; an accented name must be
+  typed in its `xn--` form. At most 200 sites (`max_sites` in `concentrator.ini`, `[lock]`).
+- **Lock** stores the list and blocks its sites. Windows asks for administrator rights: accept, or nothing
+  changes. While the sites are blocked, the list cannot be changed. Concentrator empties the DNS cache of
+  Windows; a page already open (a video playing) may go on until you reload it.
+- **Unlock...** first asks you to add up three numbers from 1 to 9. A wrong answer brings new numbers;
+  **Cancel** or Escape keeps the sites blocked. Then Windows asks for administrator rights, and the block
+  leaves the hosts file, which is back as it was.
+- **Free time** unblocks the sites for the free time left: at most 30 minutes within any 3 hours
+  (`free_minutes` and `free_window_minutes`, `[lock]`). The state line counts down; **End free time** blocks
+  them again at once and keeps the rest for later. At the end, Concentrator blocks the sites again by itself
+  (one administrator request; if you decline it, it asks again a minute later). Quitting Concentrator or
+  opening another data file during the free time blocks the sites first. The free time taken is saved in your
+  data file, so restarting Concentrator does not give it back. When none is left, the page says when it comes
+  back.
+- **Hosts file** shows where the file is, when it changed, whether the lock is active and how many names it
+  blocks, and the copy `hosts.concentrator.bak`, written next to it before each lock (the file as it was
+  without the Concentrator block). The page reads the file again each time you open it.
+- **Most visited sites**: **Read Chrome history** lists the 10 sites you visited most in Google Chrome over the
+  last 24 hours (Default profile, `chrome_history_file` in `[paths]`; `history_hours` and `top_sites_count` in
+  `[lock]`). The history is read from a copy, never kept and never written in the log.
+- Concentrator adds its lines at the end of the hosts file, between two comment lines
+  (`# >>> Concentrator: blocked sites (do not edit this block) >>>` and
+  `# <<< Concentrator: end of blocked sites <<<`); your own lines and those of other programs stay as they
+  are. If Concentrator stops during the free time (a crash, Windows shutting down), the sites stay unblocked
+  until you lock them again.
+
 ## The timer
 
 The timer sits at the top of the **Clock** page (**Réveil** in French), the second button of the module bar:
@@ -409,10 +446,12 @@ The other sections act at once:
 
 ## The window
 
-- **Module bar** (left, full height): **Focus**, **Clock** (**Réveil** in French), **Journal** and
-  **Settings** switch the page. The button of the visible page is checked; the Clock button is highlighted
+- **Module bar** (left, full height): **Focus**, **Lock** (**Verrou** in French), **Clock** (**Réveil** in
+  French), **Journal** and **Settings** switch the page. The button of the visible page is checked; the Clock button is highlighted
   while the timer rings on another page, and the Journal button shows the number of new errors.
 - **Focus** page: the TODO manager on the whole width (see "TODO lists").
+- **Lock** page: the state and its buttons beside the hosts file, then the list of sites beside the most
+  visited sites (see "The Lock page").
 - **Clock** page: from top to bottom, the timer, the favorites and the special options, in a column centered
   on the page (480 pixels wide, `clock_page_width_px` in `concentrator.ini`, `[ui]`; wider if the timer
   needs it, for example with a larger `timer_font_size_px`); the free height stays below them.
@@ -432,7 +471,7 @@ The other sections act at once:
 ## Keyboard
 
 - **Alt + underlined letter**: in every dialog and on the Settings page, moves to the field of that caption
-  or presses that button; on the module bar, opens Focus, Clock, Journal or Settings. Windows underlines the
+  or presses that button; on the module bar, opens Focus, Lock, Clock, Journal or Settings. Windows underlines the
   letters when you hold Alt.
 - **Tab** / **Shift+Tab** go through the controls in reading order, from top to bottom and left to right;
   in the task text and the list description, Tab also moves to the next field (no tab character is typed).
@@ -461,11 +500,14 @@ message that names the file and the faulty keys. Updating Concentrator replaces 
 
 | File | Location | Content |
 |---|---|---|
-| `concentrator.toml` | chosen at first launch (default `%APPDATA%\Concentrator\`) | Your data: settings (language, journal detail level, taskbar alert), timer (`[timer]`), favorites (`[[timer_presets]]`, or `timer_presets = []` when you deleted them all), hourly chime (`[hourly_chime]`), lists (`[[task_lists]]`) and tasks (`[[tasks]]`). A task whose list does not exist makes the file unreadable (the recovery dialog explains it). A file of schema version 1 (Concentrator 1.0.0) is refused. |
+| `concentrator.toml` | chosen at first launch (default `%APPDATA%\Concentrator\`) | Your data: settings (language, journal detail level, taskbar alert), timer (`[timer]`), favorites (`[[timer_presets]]`, or `timer_presets = []` when you deleted them all), hourly chime (`[hourly_chime]`), lists (`[[task_lists]]`), tasks (`[[tasks]]`) and the Lock page (`[site_lock]`: the sites and the free time taken). A task whose list does not exist makes the file unreadable (the recovery dialog explains it). A file of schema version 1 (Concentrator 1.0.0) is refused. |
 | `concentrator.toml.bak` | next to the data file | The version before the last save. |
 | `concentrator.toml.tmp` | next to the data file | Only while saving, or after an interrupted save. |
 | `*.corrupt-*`, `*.tmp.discarded-*`, `*.bak.discarded-*` | next to the data file | Files put aside by the recovery dialog; delete them when you no longer need them. |
 | `backups\concentrator-YYYY-MM-DD.toml` | `%APPDATA%\Concentrator\` | One copy per day, last 7 days. |
+| `hosts`, `hosts.concentrator.bak` | `C:\Windows\System32\drivers\etc\` | The hosts file of Windows, with the Concentrator block while the sites are blocked, and its copy without the block, written before each lock. |
+| `lock\*.request.json`, `*.result.json` | `%LOCALAPPDATA%\Concentrator\` | Only during a change of the hosts file: what Concentrator asks the hosts helper and its answer. |
+| `hosts-helper\ConcentratorHostsHelper.exe` | next to `Concentrator.exe` | The small program Windows starts with administrator rights for each change of the hosts file. |
 | `concentrator.ini` | next to `Concentrator.exe` | Application constants: sizes, timings, paths, log level. Edit it with a text editor and restart; every key is documented in the file. |
 | `ui-state.ini` | `%APPDATA%\Concentrator\` | Window layout, task columns, TODO view and journal level buttons, the path of your data file and the last language. **Reset layout** clears the layout only; deleting the file also forgets the data file, so the first-launch dialog asks for it again. |
 | `concentrator.log` | `%LOCALAPPDATA%\Concentrator\logs\` | Technical log (rotated). Never contains the text of your tasks. |

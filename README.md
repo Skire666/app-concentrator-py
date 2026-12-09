@@ -16,7 +16,9 @@ alarms, one-click timer favorites, an hourly chime and a full TODO list manager.
 - **TODO lists** as tabs, with priorities; tasks with due dates and times, repetition (daily, weekly,
   monthly, yearly), history, filters, accent-insensitive search, bulk actions, and clickable folder paths
   and web addresses.
-- **Focus** page for the TODO lists and **Clock** page for the timer, favorites and chime; **Journal** page
+- **Lock** page: blocks the sites of a list through the Windows hosts file, with an unlock question, 30 minutes
+  of free time per 3 hours and the sites most visited in Chrome.
+- **Focus** page for the TODO lists, **Lock** page and **Clock** page for the timer, favorites and chime; **Journal** page
   showing the application log live; **Settings** page; English and French, switched live.
 - **Safe storage**: atomic saves, a backup of the previous version, daily copies, recovery after a crash
   or a damaged file, detection of outside edits.
@@ -28,7 +30,8 @@ alarms, one-click timer favorites, an hourly chime and a full TODO list manager.
 
 ## Requirements
 
-- Windows 11, 64-bit. No Python, no administrator rights, no network.
+- Windows 11, 64-bit. No Python, no network. No administrator rights, except that each change of the Lock
+  page asks Windows for them (an administrator account is needed to block sites).
 - About 75 MB of disk space for the application.
 
 ## Install
