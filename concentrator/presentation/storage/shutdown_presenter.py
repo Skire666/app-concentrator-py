@@ -49,6 +49,7 @@ class ShutdownPresenter:
         self._messages = StorageMessages(translator)
         self._dialogs: DialogPort | None = None
         self._edits: PendingEdits | None = None
+        self._before_close: list[Callable[[], ValidationResult]] = []
 
     def attach(self, dialogs: DialogPort) -> None:
         """Set the dialog service, parented to the main window this presenter guards.
@@ -65,6 +66,16 @@ class ShutdownPresenter:
             edits: The form.
         """
         self._edits = edits
+
+    def run_before_close(self, step: Callable[[], ValidationResult]) -> None:
+        """Run a step once quitting is confirmed, before the flush (the Lock page blocks the sites again).
+
+        Steps are skipped at the end of the Windows session: no administrator request can be shown then.
+
+        Args:
+            step: Work to run; a failure is logged and does not stop the close.
+        """
+        self._before_close.append(step)
 
     def is_session_ending(self) -> bool:
         """Tell whether Windows announced the end of the session (``commitDataRequest``).
@@ -110,6 +121,7 @@ class ShutdownPresenter:
         Returns:
             Whether the window may close.
         """
+        self._run_close_steps()
         result = self._coordinator.flush_for_shutdown(interactive=True)
         if result.is_failure and ErrorCodeEnum.STORAGE_FILE_CHANGED_EXTERNALLY in result.error_codes:
             result = self._ask_external_change()
@@ -129,6 +141,7 @@ class ShutdownPresenter:
 
     def flush_without_dialog(self) -> None:
         """Flush on ``aboutToQuit``: no dialog can be shown, the result is logged, saving stops."""
+        self._run_close_steps()
         result = self._coordinator.flush_for_shutdown()
         if result.is_failure:
             _logger.error("Pending changes not saved at shutdown: %s", [code.name for code in result.error_codes])
@@ -146,6 +159,15 @@ class ShutdownPresenter:
         if result.is_failure:
             codes = [code.name for code in result.error_codes]
             _logger.error("Pending changes not saved at the end of the Windows session: %s", codes)
+
+    def _run_close_steps(self) -> None:
+        """Run the steps given to ``run_before_close``, unless the Windows session ends."""
+        if self._session_ending:
+            return
+        for step in self._before_close:
+            result = step()
+            if result.is_failure:
+                _logger.warning("Step before close failed: %s", [code.name for code in result.error_codes])
 
     def _ask_unsaved_edits(self, edits: PendingEdits) -> bool:
         """Ask Save and quit / Quit without saving / Cancel, then flush.

@@ -39,6 +39,8 @@ from concentrator.domain.todo.task_lists_collection import TaskListsCollection
 from concentrator.domain.todo.tasks_collection import TasksCollection
 from concentrator.domain.todo.weekday_enum import WeekdayEnum
 from concentrator.infrastructure.audio.miniaudio_sound_player import decodes
+from concentrator.infrastructure.browser.chrome_history_reader import sqlite_available
+from concentrator.infrastructure.hosts.elevated_hosts_file import HelperCommand
 from concentrator.infrastructure.i18n.json_catalog_translator import CATALOG_SUFFIX, load_catalogs
 from concentrator.infrastructure.persistence.user_data_codec import UserDataCodec
 from concentrator.infrastructure.system.app_paths import AppPaths
@@ -111,6 +113,22 @@ def audio_failures(paths: AppPaths, config: AppConfig) -> list[str]:
     return [
         f"MP3 cannot be decoded: {name}" for name in names if not decodes(paths.sounds_dir / f"{name}{SOUND_SUFFIX}")
     ]
+
+
+def lock_failures(paths: AppPaths) -> list[str]:
+    """Check that the Lock page can read the Chrome history and start the hosts helper (ADR-048).
+
+    Args:
+        paths: Application paths (the helper sits next to the frozen application).
+
+    Returns:
+        One description per problem.
+    """
+    failures = [] if sqlite_available() else ["SQLite cannot read the Chrome history"]
+    helper = HelperCommand.for_runtime(paths.app_dir).executable
+    if not helper.is_file():
+        failures.append(f"hosts helper not found: {helper}")
+    return failures
 
 
 def _svg_failures(paths: AppPaths) -> list[str]:
@@ -260,7 +278,7 @@ def storage_failures(app_version: str, config: AppConfig) -> list[str]:
 
 
 def run_self_check(paths: AppPaths, config: AppConfig, app_version: str) -> bool:
-    """Check the assets, catalogs, SVG rendering, MP3 decoding and user data pipeline; log the outcome.
+    """Check the assets, catalogs, SVG rendering, MP3 decoding, the Lock page and user data; log the outcome.
 
     Args:
         paths: Application paths.
@@ -277,6 +295,7 @@ def run_self_check(paths: AppPaths, config: AppConfig, app_version: str) -> bool
     failures.extend(_svg_failures(paths))
     failures.extend(hash_failures())
     failures.extend(audio_failures(paths, config))
+    failures.extend(lock_failures(paths))
     failures.extend(storage_failures(app_version, config))
     if failures:
         _logger.error("Self-check failed: %s", failures)

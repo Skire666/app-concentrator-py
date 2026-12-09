@@ -7,6 +7,7 @@ from concentrator.presentation.settings.settings_files_presenter import Settings
 from concentrator.presentation.settings.settings_presenter import SettingsPresenter
 from concentrator.presentation.shell.shell_presenter import ShellPresenter
 from concentrator.presentation.shell.status_bar_presenter import StatusBarPresenter
+from concentrator.presentation.site_lock.lock_presenters import LockPresenters
 from concentrator.presentation.storage.shutdown_presenter import ShutdownPresenter
 from concentrator.presentation.timer.chime_presenter import ChimePresenter
 from concentrator.presentation.timer.presets_presenter import PresetsPresenter
@@ -29,6 +30,7 @@ class MainWindowPresenters:
         settings: Settings form.
         settings_files: File sections of the settings page.
         todo: TODO manager of the Focus page.
+        lock: Lock page.
     """
 
     shell: ShellPresenter
@@ -41,3 +43,4 @@ class MainWindowPresenters:
     settings: SettingsPresenter
     settings_files: SettingsFilesPresenter
     todo: TodoPresenters
+    lock: LockPresenters

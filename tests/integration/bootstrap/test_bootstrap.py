@@ -13,7 +13,7 @@ from concentrator.application.common.app_config import AppConfig
 from concentrator.bootstrap.app import acquire_single_instance, run
 from concentrator.bootstrap.core import Core, build_core
 from concentrator.bootstrap.runtime import ForwardingErrorReporter
-from concentrator.bootstrap.self_check import audio_failures, hash_failures, storage_failures
+from concentrator.bootstrap.self_check import audio_failures, hash_failures, lock_failures, storage_failures
 from concentrator.bootstrap.shell import ShellServices, build_shell
 from concentrator.bootstrap.startup import apply_language_hint, open_data_file
 from concentrator.bootstrap.startup_errors import format_config_error
@@ -130,6 +130,16 @@ def test_self_check_decodes_the_default_sounds_with_miniaudio(tmp_path: Path) ->
 
     assert audio_failures(install.paths, install.config()) == []
     assert hash_failures() == []
+
+
+def test_self_check_finds_sqlite_and_the_hosts_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    install = _Install(tmp_path, copy_assets=True)
+
+    assert lock_failures(install.paths) == []
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    assert lock_failures(install.paths) == [
+        f"hosts helper not found: {install.paths.app_dir / 'hosts-helper' / 'ConcentratorHostsHelper.exe'}"
+    ]
 
 
 def test_self_check_reports_a_sound_that_is_not_mp3(tmp_path: Path) -> None:
@@ -370,7 +380,7 @@ def test_built_shell_wires_the_journal_and_the_settings_pages(qtbot: QtBot, inst
     qtbot.waitUntil(lambda: shell.window.journal_page.table.model.rowCount() == 1, timeout=2000)
     qtbot.waitUntil(lambda: not core.gate.is_busy(ActionIdEnum.SHELL_SHOW_JOURNAL), timeout=2000)
     shell.window.module_bar.button(ActionIdEnum.SHELL_SHOW_SETTINGS).click()
-    qtbot.waitUntil(lambda: shell.window.current_page_index == 2, timeout=2000)
+    qtbot.waitUntil(lambda: shell.window.current_page_index == 4, timeout=2000)
     qtbot.waitUntil(lambda: not core.gate.is_busy(ActionIdEnum.SHELL_SHOW_SETTINGS), timeout=2000)
 
     assert shell.window.settings_page.files.data_path.path == config.paths.default_data_file.as_posix()

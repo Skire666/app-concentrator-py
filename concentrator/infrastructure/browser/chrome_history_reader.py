@@ -35,6 +35,21 @@ GROUP BY urls.url
 """
 
 
+def sqlite_available() -> bool:
+    """Tell whether SQLite is bundled and runs a query (self-check of the frozen build).
+
+    Returns:
+        Whether an in-memory database answers.
+    """
+    try:
+        with contextlib.closing(sqlite3.connect(":memory:")) as connection:
+            row: tuple[object, ...] | None = connection.execute("SELECT 1").fetchone()
+    except sqlite3.Error as error:
+        _logger.warning("SQLite does not work: %s", error)
+        return False
+    return row == (1,)
+
+
 def chrome_time(moment: datetime) -> int:
     """Convert an instant to the Chrome time: microseconds since 1601-01-01 UTC.
 

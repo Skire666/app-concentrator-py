@@ -33,6 +33,7 @@ from concentrator.ui.windows.main_window import MainWindow
 from tests.fakes.app_config_factory import make_app_config
 from tests.fakes.in_memory_view_preferences import InMemoryViewPreferences
 from tests.fakes.journal_stack import JournalStack
+from tests.fakes.lock_ui_stack import LockUiStack
 from tests.fakes.settings_stack import SettingsStack
 from tests.fakes.storage_stack import StorageStack
 from tests.fakes.timer_factory import LIMITS
@@ -128,6 +129,8 @@ class ShellHarness:
                 preferences=self.preferences,
             )
         )
+        self.lock = LockUiStack(self.translator, self.stack.gate, self.stack.renderer)
+        self.presenter.add_page_listener(self.lock.status.on_page_changed)
         paths = AppPaths.from_runtime()
         self.window = MainWindow(
             presenters=MainWindowPresenters(
@@ -141,6 +144,7 @@ class ShellHarness:
                 settings=self.settings.presenter,
                 settings_files=self.settings.files,
                 todo=self.todo.presenters(),
+                lock=self.lock.presenters(),
             ),
             renderer=self.stack.renderer,
             layout_keeper=LayoutStateKeeper(self.preferences),

@@ -35,7 +35,10 @@ from concentrator.ui.windows.chime_settings_dialog import ChimeSettingsWindow
 from concentrator.ui.windows.preset_edit_dialog import PresetEditWindow
 from concentrator.ui.windows.timer_edit_dialog import TimerEditWindow
 from concentrator.ui.windows.todo_edit_dialogs import ListEditWindow, TaskEditWindow
+from concentrator.ui.windows.unlock_dialog import UnlockWindow
 from tests.fakes.app_config_factory import make_ui_section
+from tests.fakes.lock_ui_stack import LockUiStack
+from tests.fakes.storage_stack import StorageStack
 from tests.fakes.timer_ui_stack import TimerUiStack
 from tests.fakes.todo_factory import WORK_LIST_ID
 from tests.fakes.todo_ui_stack import TodoUiStack
@@ -317,3 +320,29 @@ def test_an_icon_button_is_named_after_its_tooltip(qtbot: QtBot) -> None:
     button.apply(ButtonSnapshot(text="", tooltip="Remove", enabled=True, visible=True, action=ActionIdEnum.UNSET))
 
     assert button.accessibleName() == "Remove"
+
+
+def test_lock_page_is_keyboard_ready(shown: ShellHarness) -> None:
+    shown.window.module_bar.button(ActionIdEnum.SHELL_SHOW_LOCK).click()
+    shown.turn()
+    page = shown.window.lock_page
+
+    seen = _seen(page)
+
+    assert (seen.backward_steps, seen.unnamed) == ([], [])
+    assert all(name == mnemonic_free(text) and name for text, name in seen.captions.items())
+    assert page.sites_panel.editor in _tab_chain(page)
+
+
+def test_unlock_dialog_is_keyboard_ready(qtbot: QtBot) -> None:
+    stack = StorageStack()
+    lock = LockUiStack(stack.translator, stack.gate, stack.renderer)
+    window = UnlockWindow(lock.unlock, stack.renderer, ScreenDialogRunner(), 10)
+    qtbot.addWidget(window.dialog)
+    lock.unlock.attach(window)
+    seen: list[Seen] = []
+
+    QTimer.singleShot(0, _inspect_then_close(window.dialog, seen))
+    lock.unlock.ask()
+
+    _assert_keyboard_ready(seen, captions=1)

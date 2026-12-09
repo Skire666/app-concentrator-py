@@ -34,6 +34,7 @@ from concentrator.ui.support.layout_codec import decode_blob, encode_blob
 from concentrator.ui.windows.clock_page import ClockPage
 from concentrator.ui.windows.focus_page import FocusPage
 from concentrator.ui.windows.journal_page import JournalPage
+from concentrator.ui.windows.lock_page import LockPage
 from concentrator.ui.windows.settings_page import SettingsPage
 
 _logger = logging.getLogger(__name__)
@@ -82,6 +83,7 @@ class MainWindow(QWidget):
         self._status_bar = StatusBarPanel(self)
         self._pages = QStackedWidget(self)
         self._focus_page = FocusPage(layouts.todo, self._pages)
+        self._lock_page = LockPage(layouts.timer.spacing_px, self._pages)
         self._clock_page = ClockPage(layouts.timer, self._pages)
         self._journal_page = JournalPage(layouts.journal, self._pages)
         self._settings_page = SettingsPage(layouts.timer.spacing_px, self._pages)
@@ -102,6 +104,11 @@ class MainWindow(QWidget):
     def focus_page(self) -> FocusPage:
         """Menu A page."""
         return self._focus_page
+
+    @property
+    def lock_page(self) -> LockPage:
+        """Lock page: sites blocked through the hosts file."""
+        return self._lock_page
 
     @property
     def clock_page(self) -> ClockPage:
@@ -225,6 +232,7 @@ class MainWindow(QWidget):
         renderer.register(RenderSectionEnum.STATUS_BAR, status_bar.build_snapshot, self._status_bar.render_snapshot)
         self._focus_page.connect_todo(presenters.todo, renderer)
         self._clock_page.connect_presenters(presenters.timer, presenters.presets, presenters.chime, renderer)
+        self._lock_page.connect_presenters(presenters.lock, renderer)
         self._journal_page.connect_presenter(presenters.journal, renderer)
         self._settings_page.connect_presenters(presenters.settings, presenters.settings_files, renderer)
 
@@ -232,6 +240,7 @@ class MainWindow(QWidget):
         """``QHBoxLayout[module bar, QVBoxLayout[pages, status bar]]``; the pages follow ``PAGE_ORDER``."""
         pages: dict[ShellPageEnum, QWidget] = {
             ShellPageEnum.FOCUS: self._focus_page,
+            ShellPageEnum.LOCK: self._lock_page,
             ShellPageEnum.CLOCK: self._clock_page,
             ShellPageEnum.JOURNAL: self._journal_page,
             ShellPageEnum.SETTINGS: self._settings_page,

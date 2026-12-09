@@ -11,6 +11,7 @@ from scripts.build import (
     INTERNAL_DIR,
     QT_DIR,
     TRIMMED_QT_PARTS,
+    helper_command,
     project_version,
     pyinstaller_command,
     release_zip,
@@ -106,3 +107,19 @@ def test_release_zip_holds_the_onedir_folder(tmp_path: Path) -> None:
         names = content.namelist()
     assert "Concentrator/Concentrator.exe" in names
     assert "Concentrator/concentrator.ini" in names
+
+
+def test_the_hosts_helper_is_built_without_qt_or_pydantic(tmp_path: Path) -> None:
+    command = helper_command(tmp_path / "helper_version.txt")
+    excluded = {command[index + 1] for index, part in enumerate(command) if part == "--exclude-module"}
+
+    assert command[command.index("--name") + 1] == "ConcentratorHostsHelper"
+    assert command[3].endswith("__main__.py")
+    assert {"PySide6", "pydantic", "miniaudio", "sqlite3"} <= excluded
+    assert "--windowed" in command
+
+
+def test_the_helper_version_file_names_the_helper() -> None:
+    text = version_file_text("2.0.0", "ConcentratorHostsHelper")
+
+    assert "StringStruct('OriginalFilename', 'ConcentratorHostsHelper.exe')" in text

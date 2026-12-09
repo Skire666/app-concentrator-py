@@ -50,10 +50,11 @@ def test_main_window_builds_with_the_first_render(harness: ShellHarness) -> None
     assert window.module_bar.button(ActionIdEnum.SHELL_SHOW_CLOCK).text() == "en:action.shell_show_clock"
 
 
-def test_module_bar_shows_clock_between_focus_and_journal(harness: ShellHarness) -> None:
+def test_module_bar_shows_lock_under_focus_then_clock(harness: ShellHarness) -> None:
     bar = harness.window.module_bar
     actions = (
         ActionIdEnum.SHELL_SHOW_FOCUS,
+        ActionIdEnum.SHELL_SHOW_LOCK,
         ActionIdEnum.SHELL_SHOW_CLOCK,
         ActionIdEnum.SHELL_SHOW_JOURNAL,
         ActionIdEnum.SHELL_SHOW_SETTINGS,
@@ -64,12 +65,13 @@ def test_module_bar_shows_clock_between_focus_and_journal(harness: ShellHarness)
 
     positions = [layout.indexOf(bar.button(action)) for action in actions]
 
-    assert positions == [0, 1, 2, 3]
+    assert positions == [0, 1, 2, 3, 4]
 
 
 def test_each_module_button_shows_its_own_page(harness: ShellHarness) -> None:
     window = harness.window
     pages = {
+        ActionIdEnum.SHELL_SHOW_LOCK: window.lock_page,
         ActionIdEnum.SHELL_SHOW_CLOCK: window.clock_page,
         ActionIdEnum.SHELL_SHOW_JOURNAL: window.journal_page,
         ActionIdEnum.SHELL_SHOW_SETTINGS: window.settings_page,
@@ -91,7 +93,7 @@ def test_clock_button_shows_the_clock_page(harness: ShellHarness) -> None:
     clock.click()
     harness.turn()
 
-    assert harness.window.current_page_index == 1
+    assert harness.window.current_page_index == 2
     assert clock.isChecked()
     assert harness.window.clock_page.isAncestorOf(harness.window.timer_panel)
     assert harness.window.clock_page.isAncestorOf(harness.window.presets_panel)
@@ -126,7 +128,7 @@ def test_clicking_a_module_button_switches_the_page(harness: ShellHarness) -> No
     assert not journal.isChecked()
     harness.turn()
 
-    assert harness.window.current_page_index == 2
+    assert harness.window.current_page_index == 3
     assert journal.isChecked()
     assert not harness.window.module_bar.button(ActionIdEnum.SHELL_SHOW_FOCUS).isChecked()
 

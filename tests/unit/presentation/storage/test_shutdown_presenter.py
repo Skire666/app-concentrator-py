@@ -205,3 +205,37 @@ def test_saved_settings_ask_the_usual_question(setup: Setup) -> None:
     assert setup.presenter.may_close()
 
     assert setup.stack.dialogs.kinds() == ["confirm"]
+
+
+class _Steps:
+    def __init__(self, result: ValidationResult) -> None:
+        self.result = result
+        self.runs = 0
+
+    def __call__(self) -> ValidationResult:
+        self.runs += 1
+        return self.result
+
+
+def test_steps_before_close_run_before_the_flush_and_a_failure_does_not_stop_it(
+    setup: Setup, caplog: pytest.LogCaptureFixture
+) -> None:
+    relock = _Steps(ValidationResult.failure(ErrorCodeEnum.LOCK_ELEVATION_CANCELLED))
+    setup.presenter.run_before_close(relock)
+
+    closes = setup.presenter.can_close()
+    setup.presenter.flush_without_dialog()
+
+    assert closes
+    assert relock.runs == 2
+    assert "LOCK_ELEVATION_CANCELLED" in caplog.text
+
+
+def test_steps_before_close_are_skipped_at_the_end_of_the_session(setup: Setup) -> None:
+    relock = _Steps(ValidationResult.success())
+    setup.presenter.run_before_close(relock)
+
+    setup.presenter.flush_on_session_end()
+    setup.presenter.may_close()
+
+    assert relock.runs == 0

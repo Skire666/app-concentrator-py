@@ -22,6 +22,7 @@ _logger = logging.getLogger(__name__)
 PAGE_ACTIONS: Final = MappingProxyType(
     {
         ActionIdEnum.SHELL_SHOW_FOCUS: ShellPageEnum.FOCUS,
+        ActionIdEnum.SHELL_SHOW_LOCK: ShellPageEnum.LOCK,
         ActionIdEnum.SHELL_SHOW_CLOCK: ShellPageEnum.CLOCK,
         ActionIdEnum.SHELL_SHOW_JOURNAL: ShellPageEnum.JOURNAL,
         ActionIdEnum.SHELL_SHOW_SETTINGS: ShellPageEnum.SETTINGS,

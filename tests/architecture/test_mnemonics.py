@@ -16,6 +16,13 @@ CATALOG_DIR: Final = REPO_ROOT / "assets" / "i18n"
 LANGUAGES: Final = ("en", "fr")
 MARKER: Final = re.compile(r"&(.)")
 DIALOG_BUTTONS: Final = ("cancel", "save")
+MODULE_BAR: Final = (
+    "action.shell_show_focus",
+    "action.shell_show_lock",
+    "action.shell_show_clock",
+    "action.shell_show_journal",
+    "action.shell_show_settings",
+)
 WINDOWS: Final = {
     "timer dialog": (
         "timer.edit.duration",
@@ -56,10 +63,7 @@ WINDOWS: Final = {
         *(f"action.task_edit_{button}" for button in DIALOG_BUTTONS),
     ),
     "settings page": (
-        "action.shell_show_focus",
-        "action.shell_show_clock",
-        "action.shell_show_journal",
-        "action.shell_show_settings",
+        *MODULE_BAR,
         "settings.language",
         "settings.log_level",
         "settings.notify_when_inactive",
@@ -71,6 +75,16 @@ WINDOWS: Final = {
         "action.settings_revert",
         "action.settings_save",
     ),
+    "lock page": (
+        *MODULE_BAR,
+        "lock.sites.caption",
+        "action.lock_apply",
+        "action.lock_unlock",
+        "action.lock_free_start",
+        "action.lock_free_end",
+        "action.lock_read_history",
+    ),
+    "unlock dialog": ("lock.unlock.answer", "action.lock_unlock_confirm", "action.lock_unlock_cancel"),
 }
 
 

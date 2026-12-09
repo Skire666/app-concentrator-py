@@ -33,3 +33,8 @@ class RenderSectionEnum(BaseIntEnum):
     QUICK_ADD = 20
     TODO_FILTERS = 21
     TODO_HISTORY = 22
+    LOCK_STATUS = 24
+    LOCK_SITES = 25
+    LOCK_HOSTS = 26
+    LOCK_TOP_SITES = 27
+    LOCK_UNLOCK = 28

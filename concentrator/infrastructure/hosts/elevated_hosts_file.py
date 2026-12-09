@@ -1,10 +1,11 @@
 """The hosts file as Concentrator sees it: read directly, changed by the elevated helper (ADR-048)."""
 
 import logging
+import sys
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import override
+from typing import Final, Self, override
 
 from concentrator.application.ports.hosts_file_port import HostsFilePort, HostsFileStatus
 from concentrator.domain.common.data_result import DataResult
@@ -22,6 +23,11 @@ from concentrator.infrastructure.system.windows_elevation import ElevatedLaunche
 
 _logger = logging.getLogger(__name__)
 
+HELPER_DIR_NAME: Final = "hosts-helper"
+HELPER_EXE_NAME: Final = "ConcentratorHostsHelper.exe"
+HELPER_MODULE: Final = "concentrator.hosts_helper"
+WINDOWED_INTERPRETER: Final = "pythonw.exe"
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HelperCommand:
@@ -35,6 +41,23 @@ class HelperCommand:
 
     executable: Path
     arguments: tuple[str, ...] = ()
+
+    @classmethod
+    def for_runtime(cls, app_dir: Path) -> Self:
+        """Return the helper of the running build.
+
+        Args:
+            app_dir: Folder of ``Concentrator.exe`` (frozen build).
+
+        Returns:
+            ``hosts-helper/ConcentratorHostsHelper.exe`` next to the application, or ``pythonw -m
+            concentrator.hosts_helper`` in development.
+        """
+        if getattr(sys, "frozen", False):
+            return cls(executable=app_dir / HELPER_DIR_NAME / HELPER_EXE_NAME)
+        interpreter = Path(sys.executable)
+        windowed = interpreter.with_name(WINDOWED_INTERPRETER)
+        return cls(executable=windowed if windowed.is_file() else interpreter, arguments=("-m", HELPER_MODULE))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -50,6 +73,30 @@ class HelperSettings:
     exchange_dir: Path
     retry: ReplaceRetry
     timeout_ms: int
+
+
+class UnavailableHostsFile(HostsFilePort):
+    """Stands for a hosts file whose location Windows does not give: every call reports why."""
+
+    def __init__(self, reason: ValidationResult) -> None:
+        """Create the stand-in.
+
+        Args:
+            reason: The failure of ``system_hosts_path``.
+        """
+        self._reason = reason
+
+    @override
+    def inspect(self) -> DataResult[HostsFileStatus]:
+        return DataResult.fail(self._reason)
+
+    @override
+    def lock(self, hosts: tuple[str, ...]) -> DataResult[HostsFileStatus]:
+        return DataResult.fail(self._reason)
+
+    @override
+    def unlock(self) -> DataResult[HostsFileStatus]:
+        return DataResult.fail(self._reason)
 
 
 class ElevatedHostsFile(HostsFilePort):

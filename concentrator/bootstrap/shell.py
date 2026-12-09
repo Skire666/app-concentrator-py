@@ -20,10 +20,12 @@ from concentrator.bootstrap.journal import build_journal
 from concentrator.bootstrap.runtime import ForwardingErrorReporter
 from concentrator.bootstrap.settings import build_settings
 from concentrator.bootstrap.shell_services import ShellServices
+from concentrator.bootstrap.site_lock import SiteLockServices, build_site_lock
 from concentrator.bootstrap.storage import Storage
 from concentrator.bootstrap.timer import TimerServices, build_timer, connect_alarm
 from concentrator.bootstrap.timer_extras import TimerExtras, build_timer_extras
-from concentrator.bootstrap.todo import attach_todo_dialogs, build_todo
+from concentrator.bootstrap.todo import build_todo
+from concentrator.bootstrap.window_dialogs import attach_dialogs
 from concentrator.infrastructure.system.app_paths import AppPaths
 from concentrator.presentation.common.date_time_formatter import DateTimeFormatter
 from concentrator.presentation.common.layout_state_keeper import LayoutStateKeeper
@@ -46,24 +48,21 @@ from concentrator.presentation.timer.timer_layout import TimerLayout
 from concentrator.presentation.todo.todo_layout import TodoLayout
 from concentrator.presentation.todo.todo_presenters import TodoPresenters
 from concentrator.ui.support.icon_loader import IconLoader
-from concentrator.ui.support.modal_host import ModalHost
 from concentrator.ui.support.qt_dialog_service import QtDialogService
-from concentrator.ui.windows.chime_settings_dialog import ChimeSettingsWindow
 from concentrator.ui.windows.main_window import MainWindow
-from concentrator.ui.windows.preset_edit_dialog import PresetEditWindow
-from concentrator.ui.windows.timer_edit_dialog import TimerEditWindow
 
 _logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class _Pages:
-    """Presenters of the TODO manager and of the Journal and Settings pages."""
+    """Presenters of the TODO manager, of the Journal and Settings pages, and the Lock page."""
 
     journal: JournalPresenter
     settings: SettingsPresenter
     settings_files: SettingsFilesPresenter
     todo: TodoPresenters
+    lock: SiteLockServices
 
 
 class Shell:
@@ -79,6 +78,7 @@ class Shell:
         extras: TimerExtras,
         alarm: AlarmCoordinator,
         heartbeat: Heartbeat,
+        lock: SiteLockServices,
     ) -> None:
         """Keep the wired objects.
 
@@ -90,6 +90,7 @@ class Shell:
             extras: Favorites and hourly chime (its service is registered on the ticker).
             alarm: Plays the alarm when the timer rings.
             heartbeat: Ticker and the Qt timer driving it.
+            lock: Lock page (its engine reads the hosts file at start).
         """
         self.window = window
         self.core = core
@@ -98,6 +99,7 @@ class Shell:
         self.extras = extras
         self.alarm = alarm
         self.heartbeat = heartbeat
+        self.lock = lock
 
     @property
     def tick_timer(self) -> QTimer:
@@ -110,6 +112,7 @@ class Shell:
         self.core.renderer.flush()
         self.window.restore_layout()
         self.tick_timer.start()
+        self.lock.engine.refresh()
         self.window.show()
         _logger.info("Main window shown")
 
@@ -210,6 +213,7 @@ def build_shell(
         extras=extras,
         alarm=connect_alarm(timer, window, core, storage.settings_queries.notify_when_inactive),
         heartbeat=create_heartbeat(app, config, _tick_handlers(timer, extras, pages)),
+        lock=pages.lock,
     )
 
 
@@ -219,12 +223,19 @@ def _tick_handlers(timer: TimerServices, extras: TimerExtras, pages: _Pages) -> 
     Args:
         timer: Timer engine.
         extras: Hourly chime.
-        pages: Journal and task table (they re-render when the minute changes).
+        pages: Journal, task table (they re-render when the minute changes) and the Lock page (end of the free
+            time, countdown).
 
     Returns:
         The handlers.
     """
-    return (timer.engine.tick, extras.chime_service.tick, pages.journal.on_tick, pages.todo.table.on_tick)
+    return (
+        timer.engine.tick,
+        extras.chime_service.tick,
+        pages.journal.on_tick,
+        pages.todo.table.on_tick,
+        *pages.lock.tick_handlers(),
+    )
 
 
 def _wire_window(
@@ -244,7 +255,7 @@ def _wire_window(
         context: Shell services, translator and the reporter of the global hooks.
     """
     services, translator, reporter = context
-    dialogs = _attach_dialogs(window, config, presenters, timer, services)
+    dialogs = attach_dialogs(window, config, presenters, timer, services)
     _connect_dialogs(dialogs, services.core, services.storage, translator, reporter)
     _connect_settings(window, presenters, services.core)
 
@@ -252,7 +263,7 @@ def _wire_window(
 def _pages(
     config: AppConfig, paths: AppPaths, translator: TranslatorPort, services: ShellServices, timer: TimerServices
 ) -> _Pages:
-    """Create the presenters of the TODO manager and of the Journal and Settings pages.
+    """Create the presenters of the TODO manager, of the Journal and Settings pages and of the Lock page.
 
     Args:
         config: Loaded configuration.
@@ -267,7 +278,8 @@ def _pages(
     settings, settings_files = build_settings(config, paths, translator, services, timer)
     journal = build_journal(config, translator, services.core, services.feed)
     todo = build_todo(config, translator, services.core, services.storage.store)
-    return _Pages(journal, settings, settings_files, todo)
+    lock = build_site_lock(config, paths, translator, core=services.core, storage=services.storage)
+    return _Pages(journal, settings, settings_files, todo, lock)
 
 
 def _connect_settings(window: MainWindow, presenters: MainWindowPresenters, core: Core) -> None:
@@ -315,43 +327,32 @@ def _main_window(config: AppConfig, paths: AppPaths, core: Core, presenters: Mai
     )
 
 
-def _attach_dialogs(
-    window: MainWindow,
-    config: AppConfig,
-    presenters: MainWindowPresenters,
-    timer: tuple[TimerServices, TimerExtras],
-    services: ShellServices,
-) -> QtDialogService:
-    """Give the presenters the window and its dialogs, all run over the window (ADR-036).
+def _shell_presenter(
+    core: Core, translator: TranslatorPort, timer_services: TimerServices, pages: _Pages
+) -> ShellPresenter:
+    """Create the module bar presenter.
 
-    The startup dialogs move over the window too: the settings page runs the recovery dialog.
+    It highlights the Clock button while the timer rings, shows the journal badge, tells the pages when they
+    are shown and asks the settings before leaving them.
 
     Args:
-        window: Main window.
-        config: Loaded configuration.
-        presenters: Presenters of the window.
-        timer: Timer services and timer extras (edit, favorite and chime dialogs).
-        services: Core services and the startup flow.
+        core: Main-thread services.
+        translator: Current-language translator.
+        timer_services: Ringing state of the timer.
+        pages: Presenters of the pages.
 
     Returns:
-        The dialog service of the window.
+        The presenter.
     """
-    timer_services, extras = timer
-    renderer = services.core.renderer
-    host = ModalHost.create(window, config.ui.dialog_overlay_opacity_percent)
-    dialogs = QtDialogService(host)
-    presenters.shutdown.attach(dialogs)
-    presenters.settings.attach(dialogs)
-    layout = TimerLayout.from_ui_section(config.ui)
-    timer_services.editor.attach(TimerEditWindow(timer_services.editor, renderer, host, layout), dialogs)
-    extras.preset_editor.attach(PresetEditWindow(extras.preset_editor, renderer, host, layout))
-    extras.presets.attach(dialogs)
-    extras.chime_editor.attach(ChimeSettingsWindow(extras.chime_editor, renderer, host, layout), dialogs)
-    attach_todo_dialogs(presenters.todo, host, (dialogs, presenters.shutdown.is_session_ending), services.core, config)
-    if services.startup is not None:
-        services.startup.dialogs.move_to_window(host)
-        services.startup.presenter.attach_session(services.startup.dialogs, dialogs)
-    return dialogs
+    journal, settings = pages.journal, pages.settings
+    shell = ShellPresenter(
+        translator, core.gate, core.renderer, timer_services.ringing, journal_badge=journal.badge_count
+    )
+    shell.add_page_listener(journal.on_page_changed)
+    shell.add_page_listener(settings.on_page_changed)
+    shell.set_leave_guard(ShellPageEnum.SETTINGS, settings.may_leave)
+    core.event_bus.subscribe(TimerChangedEvent, shell.on_timer_changed)
+    return shell
 
 
 def _presenters(
@@ -371,23 +372,19 @@ def _presenters(
     """
     core, storage = services.core, services.storage
     timer_services, extras = timer
-    journal, settings = pages.journal, pages.settings
-    shell = ShellPresenter(
-        translator, core.gate, core.renderer, timer_services.ringing, journal_badge=journal.badge_count
-    )
-    shell.add_page_listener(journal.on_page_changed)
-    shell.add_page_listener(settings.on_page_changed)
-    shell.set_leave_guard(ShellPageEnum.SETTINGS, settings.may_leave)
-    core.event_bus.subscribe(TimerChangedEvent, shell.on_timer_changed)
+    shell = _shell_presenter(core, translator, timer_services, pages)
+    shutdown = ShutdownPresenter(storage.coordinator, translator, timer_services.countdown_active)
+    pages.lock.connect_shell(shell, shutdown)
     return MainWindowPresenters(
         shell=shell,
         status_bar=_status_bar(core, storage, translator, services.instance),
-        shutdown=ShutdownPresenter(storage.coordinator, translator, timer_services.countdown_active),
+        shutdown=shutdown,
         timer=timer_services.presenter,
         presets=extras.presets,
         chime=extras.chime,
-        journal=journal,
-        settings=settings,
+        journal=pages.journal,
+        settings=pages.settings,
         settings_files=pages.settings_files,
         todo=pages.todo,
+        lock=pages.lock.presenters,
     )

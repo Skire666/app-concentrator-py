@@ -30,7 +30,7 @@ def harness(qtbot: QtBot) -> ShellHarness:
 def test_settings_page_shows_the_stored_values_and_the_paths(harness: ShellHarness) -> None:
     page = harness.window.settings_page
 
-    assert harness.window.current_page_index == 3
+    assert harness.window.current_page_index == 4
     assert page.form.language.count() == 2
     assert page.form.language.currentIndex() == 0
     assert page.form.log_level.currentIndex() == 1
@@ -86,7 +86,7 @@ def test_leaving_with_changes_can_be_cancelled(harness: ShellHarness) -> None:
     harness.window.module_bar.button(ActionIdEnum.SHELL_SHOW_FOCUS).click()
     harness.turn()
 
-    assert harness.window.current_page_index == 3
+    assert harness.window.current_page_index == 4
     assert harness.stack.dialogs.texts("choose")[0][0] == "en:settings.leave.title"
 
 

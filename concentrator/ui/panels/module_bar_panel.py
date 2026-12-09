@@ -17,6 +17,7 @@ from concentrator.ui.widgets.badge_button import BadgeButton
 MODULE_ICON_FILES: Final = MappingProxyType(
     {
         ActionIdEnum.SHELL_SHOW_FOCUS: "module-focus.svg",
+        ActionIdEnum.SHELL_SHOW_LOCK: "module-lock.svg",
         ActionIdEnum.SHELL_SHOW_CLOCK: "module-clock.svg",
         ActionIdEnum.SHELL_SHOW_JOURNAL: "module-journal.svg",
         ActionIdEnum.SHELL_SHOW_SETTINGS: "module-settings.svg",

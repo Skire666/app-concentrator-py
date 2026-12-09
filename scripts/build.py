@@ -34,6 +34,25 @@ DIST_DIR: Final = REPO_ROOT / "dist"
 APP_DIR: Final = DIST_DIR / APP_NAME
 EXE_FILE: Final = APP_DIR / f"{APP_NAME}.exe"
 VERSION_FILE: Final = BUILD_DIR / "version_info.txt"
+HELPER_NAME: Final = "ConcentratorHostsHelper"
+HELPER_PRODUCT: Final = "Concentrator hosts helper"
+HELPER_ENTRY: Final = REPO_ROOT / "concentrator" / "hosts_helper" / "__main__.py"
+HELPER_VERSION_FILE: Final = BUILD_DIR / "helper_version_info.txt"
+HELPER_DIST_DIR: Final = BUILD_DIR / "helper-dist"
+HELPER_DIR: Final = APP_DIR / "hosts-helper"
+HELPER_EXE: Final = HELPER_DIR / f"{HELPER_NAME}.exe"
+HELPER_USAGE_EXIT_CODE: Final = 2
+HELPER_EXCLUDED_MODULES: Final = (
+    "PySide6",
+    "shiboken6",
+    "pydantic",
+    "pydantic_core",
+    "miniaudio",
+    "_cffi_backend",
+    "sqlite3",
+    "tkinter",
+)
+"""The hosts helper changes the hosts file with administrator rights (ADR-048): standard library only."""
 SELF_CHECK_VARIABLE: Final = "CONCENTRATOR_SELF_CHECK"
 SELF_CHECK_TIMEOUT_S: Final = 120
 COMPANY_NAME: Final = "skire666"
@@ -147,17 +166,18 @@ def version_numbers(version: str) -> tuple[int, int, int, int]:
     return major, minor, patch, 0
 
 
-def version_file_text(version: str) -> str:
+def version_file_text(version: str, product: str = APP_NAME) -> str:
     """Build the PyInstaller ``--version-file`` content (a Python expression).
 
     Args:
         version: Project version.
+        product: Product and file name of the executable.
 
     Returns:
         The file content.
     """
     return VERSION_INFO_TEMPLATE.format(
-        numbers=version_numbers(version), version=version, company=COMPANY_NAME, product=APP_NAME, copyright=COPYRIGHT
+        numbers=version_numbers(version), version=version, company=COMPANY_NAME, product=product, copyright=COPYRIGHT
     )
 
 
@@ -195,6 +215,61 @@ def _size(path: Path) -> int:
     if path.is_file():
         return path.stat().st_size
     return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
+
+
+def helper_command(version_file: Path) -> list[str]:
+    """Build the PyInstaller command line of the hosts helper (a small windowed onedir, no Qt).
+
+    Args:
+        version_file: Windows version resource of the helper.
+
+    Returns:
+        The command.
+    """
+    command = [sys.executable, "-m", "PyInstaller", str(HELPER_ENTRY), "--name", HELPER_NAME]
+    command += ["--onedir", "--windowed", "--noupx", "--noconfirm", "--clean", "--icon", str(ICON_FILE)]
+    command += ["--specpath", str(BUILD_DIR), "--workpath", str(BUILD_DIR / "work-helper")]
+    command += ["--distpath", str(HELPER_DIST_DIR), "--version-file", str(version_file)]
+    for module in HELPER_EXCLUDED_MODULES:
+        command += ["--exclude-module", module]
+    return command
+
+
+def build_helper(version: str) -> bool:
+    """Build the hosts helper and put it in ``hosts-helper`` next to the application.
+
+    Args:
+        version: Project version.
+
+    Returns:
+        Whether PyInstaller succeeded.
+    """
+    HELPER_VERSION_FILE.write_bytes(version_file_text(version, HELPER_NAME).encode("utf-8"))
+    print(f"=== PyInstaller ({HELPER_PRODUCT} {version})", flush=True)
+    if subprocess.run(helper_command(HELPER_VERSION_FILE), cwd=REPO_ROOT, check=False).returncode != 0:
+        print("PyInstaller failed for the hosts helper")
+        return False
+    if HELPER_DIR.exists():
+        shutil.rmtree(HELPER_DIR)
+    shutil.move(HELPER_DIST_DIR / HELPER_NAME, HELPER_DIR)
+    print(f"=== Hosts helper: {HELPER_EXE} ({_size(HELPER_DIR) / BYTES_PER_MB:.1f} MB)")
+    return True
+
+
+def helper_starts(exe: Path) -> bool:
+    """Run the hosts helper without arguments: it must start and refuse at once (no hosts file change).
+
+    Args:
+        exe: Built helper.
+
+    Returns:
+        Whether it ended with the usage exit code.
+    """
+    try:
+        completed = subprocess.run([str(exe)], check=False, timeout=SELF_CHECK_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return False
+    return completed.returncode == HELPER_USAGE_EXIT_CODE
 
 
 def trim_bundle(app_dir: Path) -> int:
@@ -255,7 +330,7 @@ def self_check(exe: Path) -> int:
 
 
 def build(version: str) -> bool:
-    """Run PyInstaller, trim the bundle and copy the ini.
+    """Run PyInstaller, trim the bundle, copy the ini and build the hosts helper.
 
     Args:
         version: Project version.
@@ -274,7 +349,7 @@ def build(version: str) -> bool:
     print(f"=== Removed {removed / BYTES_PER_MB:.1f} MB of unused Qt and Python parts; {left:.1f} MB left")
     shutil.copy2(INI_FILE, APP_DIR / INI_FILE.name)
     print(f"=== Copied {INI_FILE.name} next to {EXE_FILE.name}")
-    return True
+    return build_helper(version)
 
 
 def main(argv: Sequence[str]) -> int:
@@ -300,6 +375,10 @@ def main(argv: Sequence[str]) -> int:
         print(f"=== Self-check FAILED (exit code {exit_code}); see the log in %LOCALAPPDATA%\\Concentrator\\logs")
         return 1
     print(f"=== Self-check passed: {EXE_FILE}")
+    if not helper_starts(HELPER_EXE):
+        print(f"=== Hosts helper check FAILED: {HELPER_EXE}")
+        return 1
+    print(f"=== Hosts helper starts: {HELPER_EXE}")
     if options.release:
         archive = release_zip(DIST_DIR, version)
         print(f"=== Release archive: {archive} ({archive.stat().st_size / BYTES_PER_MB:.1f} MB)")

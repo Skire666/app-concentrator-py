@@ -22,7 +22,12 @@ TIMER_BUTTON_ACTIONS: Final = frozenset(
         ActionIdEnum.TIMER_SNOOZE,
     }
 )
-ACTION_GROUPS: Final = MappingProxyType(dict.fromkeys(TIMER_BUTTON_ACTIONS, TIMER_BUTTON_ACTIONS))
+FREE_TIME_BUTTON_ACTIONS: Final = frozenset({ActionIdEnum.LOCK_FREE_START, ActionIdEnum.LOCK_FREE_END})
+"""The free time button of the Lock page shows "Free time", then "End free time" (ADR-048)."""
+ACTION_GROUPS: Final = MappingProxyType(
+    dict.fromkeys(TIMER_BUTTON_ACTIONS, TIMER_BUTTON_ACTIONS)
+    | dict.fromkeys(FREE_TIME_BUTTON_ACTIONS, FREE_TIME_BUTTON_ACTIONS)
+)
 
 
 def group_of(action: ActionIdEnum) -> frozenset[ActionIdEnum]:
