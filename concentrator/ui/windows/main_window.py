@@ -20,6 +20,8 @@ from concentrator.presentation.common.layout_state_keeper import LayoutStateKeep
 from concentrator.presentation.common.render_coordinator import RenderCoordinator
 from concentrator.presentation.common.render_section_enum import RenderSectionEnum
 from concentrator.presentation.shell.main_window_presenters import MainWindowPresenters
+from concentrator.presentation.shell.shell_page_enum import ShellPageEnum
+from concentrator.presentation.shell.shell_presenter import PAGE_ORDER
 from concentrator.presentation.shell.shell_snapshot import ShellSnapshot
 from concentrator.presentation.shell.window_layouts import WindowLayouts
 from concentrator.ui.panels.module_bar_panel import ModuleBarPanel
@@ -227,9 +229,15 @@ class MainWindow(QWidget):
         self._settings_page.connect_presenters(presenters.settings, presenters.settings_files, renderer)
 
     def _build_layout(self) -> None:
-        """``QHBoxLayout[module bar, QVBoxLayout[pages, status bar]]``."""
-        for page in (self._focus_page, self._clock_page, self._journal_page, self._settings_page):
-            self._pages.addWidget(page)
+        """``QHBoxLayout[module bar, QVBoxLayout[pages, status bar]]``; the pages follow ``PAGE_ORDER``."""
+        pages: dict[ShellPageEnum, QWidget] = {
+            ShellPageEnum.FOCUS: self._focus_page,
+            ShellPageEnum.CLOCK: self._clock_page,
+            ShellPageEnum.JOURNAL: self._journal_page,
+            ShellPageEnum.SETTINGS: self._settings_page,
+        }
+        for page in PAGE_ORDER:
+            self._pages.addWidget(pages[page])
         content = QVBoxLayout()
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(0)

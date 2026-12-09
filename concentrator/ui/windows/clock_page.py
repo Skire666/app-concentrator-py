@@ -1,5 +1,8 @@
 """Clock page: the timer, the favorites and the special options in a centered column (ADR-047)."""
 
+from typing import override
+
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from concentrator.presentation.common.render_coordinator import RenderCoordinator
@@ -13,10 +16,29 @@ from concentrator.ui.panels.special_options_panel import SpecialOptionsPanel
 from concentrator.ui.panels.timer_panel import TimerPanel
 
 
+class _Column(QWidget):
+    """Never wider than its preferred width, never narrower than its content; as tall as its content needs."""
+
+    def __init__(self, width_px: int, parent: QWidget) -> None:
+        super().__init__(parent)
+        self._width_px = width_px
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+
+    @override
+    def sizeHint(self) -> QSize:
+        """Return the ini width, or the minimum width of the content when it is wider, at the natural height.
+
+        Returns:
+            The preferred size.
+        """
+        return QSize(max(self._width_px, self.minimumSizeHint().width()), super().sizeHint().height())
+
+
 class ClockPage(QWidget):
     """Timer, favorites and special options at the top, in a column centered on the page.
 
-    The column is ``ui.clock_page_width_px`` wide and narrows with the page; the free height stays below it.
+    The column is ``ui.clock_page_width_px`` wide, or wider when its content needs it, and narrows with the
+    page down to what its content needs; the free height stays below it.
     """
 
     def __init__(self, layout: TimerLayout, parent: QWidget | None = None) -> None:
@@ -27,11 +49,11 @@ class ClockPage(QWidget):
             parent: Parent widget.
         """
         super().__init__(parent)
-        self._column = QWidget(self)
+        self._column = _Column(layout.page_width_px, self)
         self._timer = TimerPanel(layout, self._column)
         self._presets = PresetsPanel(layout, self._column)
         self._options = SpecialOptionsPanel(self._column)
-        self._build_column(layout.page_width_px, layout.spacing_px)
+        self._build_column(layout.spacing_px)
         self._build_page()
 
     @property
@@ -73,15 +95,12 @@ class ClockPage(QWidget):
         renderer.register(RenderSectionEnum.PRESETS, presets.build_snapshot, self._presets.render_snapshot)
         renderer.register(RenderSectionEnum.SPECIAL_OPTIONS, chime.build_snapshot, self._options.render_snapshot)
 
-    def _build_column(self, width_px: int, spacing_px: int) -> None:
+    def _build_column(self, spacing_px: int) -> None:
         """Timer, favorites and special options, top to bottom.
 
         Args:
-            width_px: Widest size of the column.
             spacing_px: Space between its parts.
         """
-        self._column.setMaximumWidth(width_px)
-        self._column.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
         stack = QVBoxLayout(self._column)
         stack.setContentsMargins(0, 0, 0, 0)
         stack.setSpacing(spacing_px)
@@ -93,7 +112,7 @@ class ClockPage(QWidget):
         """The column centered horizontally at the top; the free height stays below it."""
         row = QHBoxLayout()
         row.addStretch()
-        row.addWidget(self._column, 1)
+        row.addWidget(self._column)
         row.addStretch()
         page = QVBoxLayout(self)
         page.addLayout(row)

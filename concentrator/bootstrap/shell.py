@@ -366,7 +366,7 @@ def _presenters(
         pages: Journal and Settings presenters.
 
     Returns:
-        The presenters; the shell presenter follows the timer to highlight the Focus button, shows the
+        The presenters; the shell presenter follows the timer to highlight the Clock button, shows the
         journal badge, tells the pages when they are shown and asks the settings before leaving them.
     """
     core, storage = services.core, services.storage

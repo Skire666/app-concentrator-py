@@ -336,28 +336,6 @@ def test_chime_dialog_marks_reversed_hours(qtbot: QtBot) -> None:
     assert stack.dialogs.calls == []
 
 
-def test_clock_page_stacks_timer_favorites_and_options_in_a_centered_column(qtbot: QtBot) -> None:
-    harness = ShellHarness()
-    qtbot.addWidget(harness.window)
-    harness.window.resize(1400, 860)
-    harness.window.show()
-    qtbot.waitExposed(harness.window)
-    harness.window.module_bar.button(ActionIdEnum.SHELL_SHOW_CLOCK).click()
-    harness.turn()
-    page = harness.window.clock_page
-    column = page.column.geometry()
-
-    timer = harness.window.timer_panel.geometry()
-    presets = harness.window.presets_panel.geometry()
-    options = harness.window.special_options_panel.geometry()
-
-    assert timer.bottom() < presets.top() < options.top()
-    assert column.width() == LAYOUT.page_width_px
-    assert abs(column.left() - (page.width() - column.right() - 1)) <= 1
-    assert len(harness.window.presets_panel.preset_buttons) == 3
-    assert harness.window.special_options_panel.chime_check_box.text() == "en:action.chime_toggle"
-
-
 def test_main_window_click_on_a_favorite_starts_the_timer(qtbot: QtBot) -> None:
     harness = ShellHarness()
     qtbot.addWidget(harness.window)

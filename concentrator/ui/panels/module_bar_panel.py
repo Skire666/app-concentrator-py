@@ -7,6 +7,7 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from concentrator.presentation.common.action_id_enum import ActionIdEnum
+from concentrator.presentation.shell.shell_presenter import PAGE_ACTIONS
 from concentrator.presentation.shell.shell_snapshot import ModuleButtonSnapshot, ShellSnapshot
 from concentrator.ui.support.icon_loader import IconLoader
 from concentrator.ui.support.mnemonics import accessible_name
@@ -57,7 +58,7 @@ class _ModuleButton(BadgeButton):
 
 
 class ModuleBarPanel(QWidget):
-    """Emits ``action_requested(int)`` when a module button is clicked."""
+    """Emits ``action_requested(int)`` when a module button is clicked; the buttons follow ``PAGE_ACTIONS``."""
 
     action_requested = Signal(int)
 
@@ -76,9 +77,9 @@ class ModuleBarPanel(QWidget):
         layout.setContentsMargins(_MARGIN_PX, _MARGIN_PX, _MARGIN_PX, _MARGIN_PX)
         icon_px = round(width_px * _ICON_WIDTH_RATIO)
         self._buttons: dict[ActionIdEnum, _ModuleButton] = {}
-        for action, file_name in MODULE_ICON_FILES.items():
+        for action in PAGE_ACTIONS:
             button = _ModuleButton(self)
-            button.setIcon(icons.icon(file_name))
+            button.setIcon(icons.icon(MODULE_ICON_FILES[action]))
             button.setIconSize(QSize(icon_px, icon_px))
             button.clicked.connect(lambda _checked=False, value=int(action): self.action_requested.emit(value))
             layout.addWidget(button)

@@ -30,7 +30,7 @@ def make_ui_section(**changes: int | str) -> UiSection:
         module_bar_width_px=100,
         default_window_width_px=1400,
         default_window_height_px=860,
-        min_window_width_px=1000,
+        min_window_width_px=800,
         min_window_height_px=640,
         action_cooldown_ms=100,
         slow_action_threshold_ms=200,

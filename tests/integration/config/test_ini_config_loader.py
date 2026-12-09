@@ -159,7 +159,7 @@ def test_unexpected_key_is_reported(paths: AppPaths, tmp_path: Path) -> None:
         ("module_bar_width_px = 100", "module_bar_width_px = wide", "ui.module_bar_width_px"),
         ("clock_page_width_px = 480", "clock_page_width_px = 319", "ui.clock_page_width_px"),
         ("action_cooldown_ms = 100", "action_cooldown_ms = 99", "ui.action_cooldown_ms"),
-        ("min_window_width_px = 1000", "min_window_width_px = 1500", "ui"),
+        ("min_window_width_px = 800", "min_window_width_px = 1500", "ui"),
         ("min_window_height_px = 640", "min_window_height_px = 900", "ui"),
         ("\nlevel = INFO", "\nlevel = VERBOSE", "logging.level"),
         ("default_language = en", "default_language = de", "i18n.default_language"),

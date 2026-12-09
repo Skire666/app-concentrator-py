@@ -16,6 +16,8 @@ from concentrator.presentation.common.layout_keys import (
     LAYOUT_TODO_LIST,
     LAYOUT_TODO_SPLITTER,
 )
+from concentrator.presentation.shell.shell_presenter import PAGE_ACTIONS
+from concentrator.ui.panels.module_bar_panel import MODULE_ICON_FILES
 from tests.fakes.in_memory_view_preferences import InMemoryViewPreferences
 from tests.fakes.storage_stack import DATA_PATH
 from tests.fakes.user_data_factory import SAVED_AT, make_user_data
@@ -63,6 +65,24 @@ def test_module_bar_shows_clock_between_focus_and_journal(harness: ShellHarness)
     positions = [layout.indexOf(bar.button(action)) for action in actions]
 
     assert positions == [0, 1, 2, 3]
+
+
+def test_each_module_button_shows_its_own_page(harness: ShellHarness) -> None:
+    window = harness.window
+    pages = {
+        ActionIdEnum.SHELL_SHOW_CLOCK: window.clock_page,
+        ActionIdEnum.SHELL_SHOW_JOURNAL: window.journal_page,
+        ActionIdEnum.SHELL_SHOW_SETTINGS: window.settings_page,
+        ActionIdEnum.SHELL_SHOW_FOCUS: window.focus_page,
+    }
+    assert set(pages) == set(PAGE_ACTIONS) == set(MODULE_ICON_FILES)
+
+    for action, page in pages.items():
+        window.module_bar.button(action).click()
+        harness.turn()
+        harness.scheduler.advance(100)
+
+        assert [other for other in pages.values() if not other.isHidden()] == [page]
 
 
 def test_clock_button_shows_the_clock_page(harness: ShellHarness) -> None:
@@ -141,7 +161,7 @@ def test_close_exports_the_layout_and_restore_reapplies_it(qtbot: QtBot, caplog:
     first = ShellHarness(preferences)
     qtbot.addWidget(first.window)
     first.window.restore_layout()
-    first.window.resize(1000, 640)
+    first.window.resize(800, 640)
     first.window.show()
     qtbot.waitExposed(first.window)
     splitter = first.window.focus_page.findChild(QSplitter)
@@ -166,7 +186,7 @@ def test_close_exports_the_layout_and_restore_reapplies_it(qtbot: QtBot, caplog:
     second.window.show()
     qtbot.waitExposed(second.window)
     assert caplog.records == []
-    assert second.window.size().toTuple() == (1000, 640)
+    assert second.window.size().toTuple() == (800, 640)
     restored = second.window.focus_page.findChild(QSplitter)
     assert restored is not None
     assert restored.sizes() == moved_sizes
