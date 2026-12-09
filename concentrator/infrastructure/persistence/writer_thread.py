@@ -3,8 +3,9 @@
 import logging
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, wait
-from typing import Final
+from typing import Final, override
 
+from concentrator.application.ports.background_worker_port import BackgroundWorkerPort
 from concentrator.application.ports.error_reporter_port import ErrorReporterPort
 from concentrator.application.ports.main_thread_dispatcher_port import MainThreadDispatcherPort
 from concentrator.domain.common.error_code_enum import ErrorCodeEnum
@@ -20,8 +21,10 @@ def _no_op() -> None:
     """Job marking the end of the queue for ``flush``."""
 
 
-class WriterThread:
+class WriterThread(BackgroundWorkerPort):
     """Runs write jobs one at a time, in submission order.
+
+    It also runs the blocking jobs of the Lock page: the hosts file and the browser history (ADR-048).
 
     A job that raises unexpectedly (a programming error) is logged CRITICAL with its traceback,
     forwarded to the error reporter and replaced by the caller's fallback value.
@@ -38,6 +41,7 @@ class WriterThread:
         self._reporter = reporter
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix=THREAD_NAME_PREFIX)
 
+    @override
     def submit[T](self, job: Callable[[], T], fallback: T, on_done: Callable[[T], None]) -> None:
         """Queue a job; ``on_done`` receives its result on the main thread.
 
@@ -49,6 +53,7 @@ class WriterThread:
         future = self._executor.submit(job)
         future.add_done_callback(lambda done: self._dispatcher.dispatch(lambda: on_done(self._result(done, fallback))))
 
+    @override
     def run_sync[T](self, job: Callable[[], T], fallback: T, timeout_ms: int, timed_out: T) -> T:
         """Run a job on the writer thread and wait for it (startup and shutdown).
 

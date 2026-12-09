@@ -11,6 +11,7 @@ from PySide6.QtGui import QIcon, QImageReader
 
 from concentrator.application.common.app_config import AppConfig
 from concentrator.application.settings.settings_defaults import SettingsDefaults
+from concentrator.application.site_lock.site_lock_defaults import SiteLockDefaults
 from concentrator.application.storage.user_data import StoredUserData, UserData, UserDataLimits
 from concentrator.application.timer.chime_defaults import ChimeDefaults
 from concentrator.application.timer.timer_defaults import TimerDefaults
@@ -19,6 +20,10 @@ from concentrator.bootstrap.translator_loader import CATALOG_LANGUAGES
 from concentrator.domain.common.multiline_text import MultilineText
 from concentrator.domain.settings.language_enum import LanguageEnum
 from concentrator.domain.settings.user_settings import UserSettings, UserSettingsId
+from concentrator.domain.site_lock.blocked_sites import BlockedSites
+from concentrator.domain.site_lock.free_period import FreePeriod
+from concentrator.domain.site_lock.free_time import FreeTimeLedger
+from concentrator.domain.site_lock.site_lock import SiteLock, SiteLockId
 from concentrator.domain.timer.hourly_chime import HourlyChime, HourlyChimeId
 from concentrator.domain.timer.timer_config import TimerConfig, TimerConfigId
 from concentrator.domain.timer.timer_preset import TimerPreset, TimerPresetId
@@ -56,6 +61,9 @@ ROUND_TRIP_TASK_ID: Final = TaskId("00000000-0000-7000-8000-000000000004")
 ROUND_TRIP_RECURRING_ID: Final = TaskId("00000000-0000-7000-8000-000000000005")
 ROUND_TRIP_TEXT: Final = ("Self-check task", "l'arborescence D:/Projets et https://example.org/?q='x'")
 ROUND_TRIP_DUE: Final = (date(2026, 1, 2), time(14, 30))
+ROUND_TRIP_LOCK_ID: Final = SiteLockId("00000000-0000-7000-8000-000000000006")
+ROUND_TRIP_SITES: Final = ("www.youtube.com", "reddit.com")
+ROUND_TRIP_FREE_END: Final = datetime(2026, 1, 1, 0, 30, tzinfo=UTC)
 
 
 def _required_files(paths: AppPaths, config: AppConfig) -> list[Path]:
@@ -153,8 +161,24 @@ def _round_trip_data(
     hourly_chime = HourlyChime.create(
         ROUND_TRIP_CHIME_ID, ROUND_TRIP_TIME, enabled=chime.enabled, settings=chime.settings
     )
-    data = UserData.initial(settings, timer_config, presets, hourly_chime, _round_trip_lists(todo))
+    data = UserData.initial(
+        settings, timer_config, presets, hourly_chime, _round_trip_lists(todo), _round_trip_site_lock()
+    )
     return data.with_tasks(_round_trip_tasks(todo))
+
+
+def _round_trip_site_lock() -> SiteLock:
+    """A lock with two sites and one period of free time.
+
+    Returns:
+        The lock.
+    """
+    period = FreePeriod(started_at=ROUND_TRIP_TIME, ended_at=ROUND_TRIP_FREE_END)
+    return (
+        SiteLock.create(ROUND_TRIP_LOCK_ID, ROUND_TRIP_TIME)
+        .with_sites(BlockedSites.from_lines(ROUND_TRIP_SITES), ROUND_TRIP_TIME)
+        .with_free_time(FreeTimeLedger((period,)), ROUND_TRIP_TIME)
+    )
 
 
 def _round_trip_lists(todo: TodoDefaults) -> TaskListsCollection:
@@ -220,7 +244,12 @@ def storage_failures(app_version: str, config: AppConfig) -> list[str]:
     timer = TimerDefaults.from_section(config.timer)
     settings = SettingsDefaults.from_section(config.settings)
     todo = TodoDefaults.from_section(config.todo)
-    limits = UserDataLimits(timer=timer.limits, settings=settings, todo=todo.limits)
+    limits = UserDataLimits(
+        timer=timer.limits,
+        settings=settings,
+        todo=todo.limits,
+        site_lock=SiteLockDefaults.from_section(config.lock).limits,
+    )
     codec = UserDataCodec(app_version, limits)
     data = _round_trip_data(timer, ChimeDefaults.from_section(config.chime), settings, todo)
     stored = StoredUserData(data=data, saved_at=ROUND_TRIP_TIME)

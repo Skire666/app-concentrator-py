@@ -17,6 +17,8 @@ from concentrator.application.todo.todo_defaults import TodoDefaults
 from concentrator.domain.settings.general_settings import GeneralSettings
 from concentrator.domain.settings.language_enum import LanguageEnum
 from concentrator.domain.settings.log_level_enum import LogLevelEnum
+from concentrator.domain.site_lock.blocked_sites import BlockedSites
+from concentrator.domain.site_lock.free_time import FreeTimeLedger
 from concentrator.domain.timer.duration import Duration
 from concentrator.domain.timer.hourly_chime import HourlyChime, HourlyChimeId
 from concentrator.domain.timer.sound_ref import SoundRef
@@ -229,3 +231,16 @@ def test_opening_a_file_without_timer_saves_the_completed_file() -> None:
 
     assert session.current().timer is not None
     assert coordinator.status.state is SaveStateEnum.PENDING
+
+
+def test_initial_data_and_complete_add_an_empty_site_lock() -> None:
+    clock = FakeClock()
+
+    initial = _defaults(clock).initial(make_settings())
+    completed = _defaults(clock).complete(replace(make_user_data(), site_lock=None))
+
+    for data in (initial, completed):
+        assert data.site_lock is not None
+        assert data.site_lock.sites == BlockedSites()
+        assert data.site_lock.free_time == FreeTimeLedger()
+        assert data.site_lock.created_at == clock.now_utc()

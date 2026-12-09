@@ -8,6 +8,8 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from concentrator.infrastructure.config.lock_section_schema import LockSectionSchema
+
 _STRICT: Final = ConfigDict(strict=True, extra="forbid", frozen=True)
 _MIN_WINDOW_ABOVE_DEFAULT: Final = "min_window size must not exceed default_window size"
 _MAX_DELAY_BELOW_DEBOUNCE: Final = "save_max_delay_ms must not be lower than save_debounce_ms"
@@ -100,6 +102,8 @@ class PathsSectionSchema(BaseModel):
     ui_state_file: Text
     log_dir: Text
     backup_dir: Text
+    lock_exchange_dir: Text
+    chrome_history_file: Text
 
 
 class UiSectionSchema(BaseModel):
@@ -343,4 +347,5 @@ class AppConfigSchema(BaseModel):
     journal: JournalSectionSchema
     settings: SettingsSectionSchema
     links: LinksSectionSchema
+    lock: LockSectionSchema
     i18n: I18nSectionSchema

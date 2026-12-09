@@ -16,6 +16,7 @@ from concentrator.application.todo.todo_defaults import TodoDefaults
 from concentrator.domain.common.multiline_text import MultilineText
 from concentrator.domain.settings.language_enum import LanguageEnum
 from concentrator.domain.settings.user_settings import UserSettings, UserSettingsId
+from concentrator.domain.site_lock.site_lock import SiteLock, SiteLockId
 from concentrator.domain.timer.chime_settings import ChimeSettings
 from concentrator.domain.timer.duration import Duration
 from concentrator.domain.timer.hourly_chime import HourlyChime, HourlyChimeId
@@ -85,7 +86,7 @@ class UserDataDefaults:
     Phase 2 added ``[timer]``; phase 3 added the favorites and ``[hourly_chime]``. The favorites are
     seeded only when the file has no ``timer_presets`` key: ``timer_presets = []`` means the user deleted
     every favorite. Phase 5 added the lists and tasks: a file without any list gets an Inbox, named in
-    the current UI language (it is user data afterwards).
+    the current UI language (it is user data afterwards). The Lock page added ``[site_lock]`` (ADR-048).
     """
 
     def __init__(
@@ -126,7 +127,12 @@ class UserDataDefaults:
             The data with every section.
         """
         return UserData.initial(
-            settings, self._new_timer(), self._new_presets(), self._new_chime(), self._new_task_lists()
+            settings,
+            self._new_timer(),
+            self._new_presets(),
+            self._new_chime(),
+            self._new_task_lists(),
+            self._new_site_lock(),
         )
 
     def complete(self, data: UserData) -> UserData:
@@ -149,6 +155,8 @@ class UserDataDefaults:
             completed = completed.with_task_lists(self._new_task_lists())
         if completed.tasks is None:
             completed = completed.with_tasks(TasksCollection())
+        if completed.site_lock is None:
+            completed = completed.with_site_lock(self._new_site_lock())
         return completed
 
     def complete_session(self, session: UserDataSessionPort) -> None:
@@ -166,6 +174,7 @@ class UserDataDefaults:
                 "hourly_chime": current.hourly_chime,
                 "task_lists": current.task_lists or None,
                 "tasks": current.tasks,
+                "site_lock": current.site_lock,
             }
             missing = [name for name, value in sections.items() if value is None]
             _logger.info("Data file completed with the default sections: %s", ", ".join(missing))
@@ -208,6 +217,14 @@ class UserDataDefaults:
             position=FIRST_POSITION,
         )
         return TaskListsCollection((inbox,))
+
+    def _new_site_lock(self) -> SiteLock:
+        """Create the lock of a file that has none: no site, no free time taken.
+
+        Returns:
+            The lock.
+        """
+        return SiteLock.create(SiteLockId(self._ids.new_id()), self._clock.now_utc())
 
     def _new_chime(self) -> HourlyChime:
         """Create the hourly chime from the defaults.

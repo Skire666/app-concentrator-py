@@ -9,12 +9,14 @@ from concentrator.application.storage.user_data import StoredUserData, UserData,
 from concentrator.domain.common.data_result import DataResult
 from concentrator.domain.common.time_rules import TimeRules
 from concentrator.domain.common.validation_result import ValidationResult
+from concentrator.domain.site_lock.site_lock import SiteLock
 from concentrator.domain.timer.hourly_chime import HourlyChime
 from concentrator.domain.timer.timer_config import TimerConfig
 from concentrator.domain.timer.timer_presets_collection import TimerPresetsCollection
 from concentrator.domain.todo.task_lists_collection import TaskListsCollection
 from concentrator.domain.todo.tasks_collection import TasksCollection
 from concentrator.infrastructure.persistence.mappers.hourly_chime_mapper import HourlyChimeMapper
+from concentrator.infrastructure.persistence.mappers.site_lock_mapper import SiteLockMapper
 from concentrator.infrastructure.persistence.mappers.task_lists_mapper import TaskListsMapper
 from concentrator.infrastructure.persistence.mappers.tasks_mapper import TasksMapper
 from concentrator.infrastructure.persistence.mappers.timer_config_mapper import TimerConfigMapper
@@ -29,6 +31,7 @@ CHIME_FIELD: Final = "hourly_chime"
 SAVED_AT_FIELD: Final = "saved_at"
 TASK_LISTS_FIELD: Final = "task_lists"
 TASKS_FIELD: Final = "tasks"
+SITE_LOCK_FIELD: Final = "site_lock"
 
 
 def _optional[S, T](schema: S | None, convert: Callable[[S], DataResult[T]]) -> DataResult[T | None]:
@@ -79,6 +82,7 @@ class _Sections:
         chime: ``[hourly_chime]``.
         lists: ``[[task_lists]]``.
         tasks: ``[[tasks]]``.
+        site_lock: ``[site_lock]``.
     """
 
     timer: DataResult[TimerConfig | None]
@@ -86,12 +90,17 @@ class _Sections:
     chime: DataResult[HourlyChime | None]
     lists: DataResult[TaskListsCollection | None]
     tasks: DataResult[TasksCollection | None]
+    site_lock: DataResult[SiteLock | None]
 
     @property
     def validation(self) -> ValidationResult:
         """Issues of every section, merged."""
         return self.timer.validation.merge(
-            self.presets.validation, self.chime.validation, self.lists.validation, self.tasks.validation
+            self.presets.validation,
+            self.chime.validation,
+            self.lists.validation,
+            self.tasks.validation,
+            self.site_lock.validation,
         )
 
 
@@ -114,6 +123,9 @@ def _sections(schema: UserDataSchema, limits: UserDataLimits) -> _Sections:
         chime=_optional(schema.hourly_chime, lambda section: HourlyChimeMapper.to_domain(section, CHIME_FIELD)),
         lists=lists,
         tasks=tasks,
+        site_lock=_optional(
+            schema.site_lock, lambda section: SiteLockMapper.to_domain(section, SITE_LOCK_FIELD, limits.site_lock)
+        ),
     )
 
 
@@ -148,6 +160,7 @@ class UserDataMapper:
             hourly_chime=sections.chime.data,
             task_lists=sections.lists.data,
             tasks=sections.tasks.data,
+            site_lock=sections.site_lock.data,
         )
         return DataResult.ok(StoredUserData(data=data, saved_at=schema.saved_at), validation)
 
@@ -174,4 +187,5 @@ class UserDataMapper:
             hourly_chime=None if data.hourly_chime is None else HourlyChimeMapper.to_schema(data.hourly_chime),
             task_lists=None if data.task_lists is None else TaskListsMapper.to_schema(data.task_lists),
             tasks=None if data.tasks is None else TasksMapper.to_schema(data.tasks),
+            site_lock=None if data.site_lock is None else SiteLockMapper.to_schema(data.site_lock),
         )

@@ -33,6 +33,7 @@ from PySide6.QtWidgets import QApplication
 
 from concentrator.application.common.app_config import AppConfig
 from concentrator.application.settings.settings_defaults import SettingsDefaults
+from concentrator.application.site_lock.site_lock_defaults import SiteLockDefaults
 from concentrator.application.storage.user_data import UserData, UserDataLimits
 from concentrator.application.timer.timer_defaults import TimerDefaults
 from concentrator.application.todo.todo_defaults import TodoDefaults
@@ -182,6 +183,7 @@ def codec_of(config: AppConfig) -> UserDataCodec:
         timer=TimerDefaults.from_section(config.timer).limits,
         settings=SettingsDefaults.from_section(config.settings),
         todo=TodoDefaults.from_section(config.todo).limits,
+        site_lock=SiteLockDefaults.from_section(config.lock).limits,
     )
     return UserDataCodec(metadata.version(PACKAGE_NAME), limits)
 

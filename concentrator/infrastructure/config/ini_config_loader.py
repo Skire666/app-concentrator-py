@@ -15,6 +15,7 @@ from concentrator.application.common.app_config import (
     I18nSection,
     JournalSection,
     LinksSection,
+    LockSection,
     LoggingSection,
     PathsSection,
     SettingsSection,
@@ -50,7 +51,14 @@ _ERROR_TYPE_CODES: Final = {
     "missing": ErrorCodeEnum.CONFIG_KEY_MISSING,
     "extra_forbidden": ErrorCodeEnum.CONFIG_KEY_UNEXPECTED,
 }
-_PATH_KEYS: Final = ("default_data_file", "ui_state_file", "log_dir", "backup_dir")
+_PATH_KEYS: Final = (
+    "default_data_file",
+    "ui_state_file",
+    "log_dir",
+    "backup_dir",
+    "lock_exchange_dir",
+    "chrome_history_file",
+)
 _PRESETS_KEY: Final = "default_presets_minutes"
 _COLUMN_WIDTHS_KEY: Final = "default_column_widths_px"
 _PRIORITY_KEY: Final = "default_list_priority"
@@ -232,6 +240,7 @@ class IniConfigLoader:
                 links=LinksSection(
                     url_schemes=schema.links.schemes(), max_links_in_menu=schema.links.max_links_in_menu
                 ),
+                lock=LockSection(**schema.lock.model_dump()),
                 i18n=I18nSection(
                     default_language=LanguageEnum.from_iso_code(schema.i18n.default_language),
                     fallback_language=LanguageEnum.from_iso_code(schema.i18n.fallback_language),

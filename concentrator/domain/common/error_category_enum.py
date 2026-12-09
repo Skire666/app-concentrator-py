@@ -17,3 +17,4 @@ class ErrorCategoryEnum(BaseIntEnum):
     TIMER = 4
     TODO = 5
     SYSTEM = 7
+    LOCK = 8

@@ -60,6 +60,20 @@ def test_only_the_toml_codec_imports_tomllib() -> None:
     assert importers == ["concentrator/infrastructure/persistence/toml_codec.py"]
 
 
+def test_only_the_chrome_history_reader_imports_sqlite3() -> None:
+    importers = sorted(relative(path) for path in source_files() if "sqlite3" in _imported_modules(parse(path)))
+
+    assert importers == ["concentrator/infrastructure/browser/chrome_history_reader.py"]
+
+
+def test_only_the_hosts_adapters_touch_the_registry_and_start_elevated_programs() -> None:
+    registry = sorted(relative(path) for path in source_files() if "winreg" in _imported_modules(parse(path)))
+    elevation = sorted(relative(path) for path in source_files() if '"runas"' in path.read_text(encoding="utf-8"))
+
+    assert registry == ["concentrator/infrastructure/hosts/system_hosts_path.py"]
+    assert elevation == ["concentrator/infrastructure/system/windows_elevation.py"]
+
+
 _WRITE_METHODS = frozenset({"write_text", "write_bytes", "rename", "unlink", "touch", "symlink_to", "hardlink_to"})
 _WRITE_MODULE_FUNCTIONS = frozenset(
     {
@@ -76,6 +90,10 @@ _WRITE_MODULE_FUNCTIONS = frozenset(
 )
 _WRITE_MODE_CHARACTERS = frozenset("wax+")
 _FILE_WRITERS = [
+    "concentrator/infrastructure/browser/chrome_history_reader.py",
+    "concentrator/infrastructure/hosts/elevated_hosts_file.py",
+    "concentrator/infrastructure/hosts/hosts_file_editor.py",
+    "concentrator/infrastructure/hosts/hosts_helper.py",
     "concentrator/infrastructure/logging/logging_setup.py",
     "concentrator/infrastructure/persistence/atomic_file_writer.py",
     "concentrator/infrastructure/persistence/daily_backup.py",

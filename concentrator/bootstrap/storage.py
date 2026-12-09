@@ -11,6 +11,7 @@ from concentrator.application.settings.settings_commands import SettingsCommands
 from concentrator.application.settings.settings_defaults import SettingsDefaults
 from concentrator.application.settings.settings_events import UserSettingsChangedEvent
 from concentrator.application.settings.settings_queries import SettingsQueries
+from concentrator.application.site_lock.site_lock_defaults import SiteLockDefaults
 from concentrator.application.storage.data_file_commands import DataFileCommands
 from concentrator.application.storage.external_change_commands import ExternalChangeCommands
 from concentrator.application.storage.save_coordinator import SaveCoordinator
@@ -83,6 +84,7 @@ def _data_file(
         timer=timer.limits,
         settings=SettingsDefaults.from_section(config.settings),
         todo=TodoDefaults.from_section(config.todo).limits,
+        site_lock=SiteLockDefaults.from_section(config.lock).limits,
     )
     return TomlUserDataFile(
         codec=UserDataCodec(app_version, limits),

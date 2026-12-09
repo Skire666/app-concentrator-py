@@ -25,6 +25,7 @@ from typing import Annotated, Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from concentrator.application.settings.settings_defaults import SettingsDefaults
+from concentrator.application.site_lock.site_lock_defaults import SiteLockDefaults
 from concentrator.application.storage.user_data import CURRENT_SCHEMA_VERSION, StoredUserData, UserDataLimits
 from concentrator.application.timer.timer_defaults import TimerDefaults
 from concentrator.application.todo.todo_defaults import TodoDefaults
@@ -239,6 +240,7 @@ def _codec() -> tuple[UserDataCodec, int]:
         timer=TimerDefaults.from_section(config.data.timer).limits,
         settings=SettingsDefaults.from_section(config.data.settings),
         todo=todo,
+        site_lock=SiteLockDefaults.from_section(config.data.lock).limits,
     )
     return UserDataCodec(metadata.version(PACKAGE_NAME), limits), todo.max_history_events
 

@@ -44,20 +44,27 @@
           "forbidden": [
             "concentrator.domain.timer",
             "concentrator.domain.todo",
-            "concentrator.domain.settings"
+            "concentrator.domain.settings",
+            "concentrator.domain.site_lock"
           ]
         },
         {
           "type": "forbidden",
           "name": "domain-timer-is-independent",
           "source": ["concentrator.domain.timer"],
-          "forbidden": ["concentrator.domain.todo"]
+          "forbidden": ["concentrator.domain.todo", "concentrator.domain.site_lock"]
         },
         {
           "type": "forbidden",
           "name": "domain-todo-is-independent",
           "source": ["concentrator.domain.todo"],
-          "forbidden": ["concentrator.domain.timer"]
+          "forbidden": ["concentrator.domain.timer", "concentrator.domain.site_lock"]
+        },
+        {
+          "type": "forbidden",
+          "name": "domain-site-lock-is-independent",
+          "source": ["concentrator.domain.site_lock"],
+          "forbidden": ["concentrator.domain.timer", "concentrator.domain.todo", "concentrator.domain.settings"]
         },
         {
           "type": "forbidden",
@@ -104,7 +111,9 @@
             "concentrator.infrastructure.config",
             "concentrator.infrastructure.i18n",
             "concentrator.infrastructure.logging",
-            "concentrator.infrastructure.system"
+            "concentrator.infrastructure.system",
+            "concentrator.infrastructure.hosts",
+            "concentrator.infrastructure.browser"
           ],
           "forbidden": ["PySide6", "shiboken6"]
         },
@@ -116,7 +125,9 @@
             "concentrator.infrastructure.i18n",
             "concentrator.infrastructure.logging",
             "concentrator.infrastructure.system",
-            "concentrator.infrastructure.qt"
+            "concentrator.infrastructure.qt",
+            "concentrator.infrastructure.hosts",
+            "concentrator.infrastructure.browser"
           ],
           "forbidden": ["tomllib"]
         },
@@ -127,7 +138,9 @@
             "concentrator.infrastructure.i18n",
             "concentrator.infrastructure.logging",
             "concentrator.infrastructure.system",
-            "concentrator.infrastructure.qt"
+            "concentrator.infrastructure.qt",
+            "concentrator.infrastructure.hosts",
+            "concentrator.infrastructure.browser"
           ],
           "forbidden": ["pydantic", "pydantic_core"]
         },
@@ -165,13 +178,34 @@
         },
         {
           "type": "forbidden",
+          "name": "hosts-helper-stays-small",
+          "source": ["concentrator.hosts_helper"],
+          "forbidden": [
+            "concentrator.application",
+            "concentrator.presentation",
+            "concentrator.ui",
+            "concentrator.bootstrap",
+            "concentrator.infrastructure.qt",
+            "concentrator.infrastructure.persistence",
+            "concentrator.infrastructure.config",
+            "PySide6",
+            "shiboken6",
+            "pydantic",
+            "pydantic_core",
+            "tomllib",
+            "miniaudio"
+          ]
+        },
+        {
+          "type": "forbidden",
           "name": "nothing-imports-bootstrap",
           "source": [
             "concentrator.domain",
             "concentrator.application",
             "concentrator.infrastructure",
             "concentrator.presentation",
-            "concentrator.ui"
+            "concentrator.ui",
+            "concentrator.hosts_helper"
           ],
           "forbidden": ["concentrator.bootstrap"]
         }

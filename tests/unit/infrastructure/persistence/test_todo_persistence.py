@@ -17,7 +17,7 @@ from concentrator.domain.todo.task_state_enum import TaskStateEnum
 from concentrator.domain.todo.tasks_collection import TasksCollection
 from concentrator.infrastructure.persistence.user_data_codec import UserDataCodec
 from tests.fakes.todo_factory import SPEC_LIST_ID, SPEC_TASK_ID, make_list, make_spec_list
-from tests.fakes.user_data_factory import SPEC_EXAMPLE_TEXT, USER_DATA_LIMITS, make_stored
+from tests.fakes.user_data_factory import SITE_LOCK_TEXT, SPEC_EXAMPLE_TEXT, USER_DATA_LIMITS, make_stored
 
 CODEC: Final = UserDataCodec("0.1.0", USER_DATA_LIMITS)
 TASK_CREATED: Final = datetime(2026, 11, 6, 16, 45, tzinfo=UTC)
@@ -105,7 +105,8 @@ def _stored_with_tasks() -> StoredUserData:
 
 
 def _file_text() -> str:
-    return SPEC_EXAMPLE_TEXT.replace("tasks = []\n", "") + SPEC_TASK_TEXT + DONE_TASK_TEXT
+    base = SPEC_EXAMPLE_TEXT.replace("tasks = []\n", "").replace(SITE_LOCK_TEXT, "")
+    return base + SPEC_TASK_TEXT + DONE_TASK_TEXT + SITE_LOCK_TEXT
 
 
 def test_lists_and_tasks_are_written_as_in_the_spec_example() -> None:
@@ -197,9 +198,10 @@ def test_invalid_todo_values_are_reported_with_their_field(old: str, new: str, c
 
 
 def test_duplicate_list_names_are_reported() -> None:
-    second = SPEC_EXAMPLE_TEXT[SPEC_EXAMPLE_TEXT.index("\n[[task_lists]]") :].replace("name = 'Work'", "name = 'WORK'")
+    lists = SPEC_EXAMPLE_TEXT[SPEC_EXAMPLE_TEXT.index("\n[[task_lists]]") :].replace(SITE_LOCK_TEXT, "")
+    second = lists.replace("name = 'Work'", "name = 'WORK'")
 
-    result = CODEC.decode(_file_text() + second)
+    result = CODEC.decode(_file_text().replace(SITE_LOCK_TEXT, "") + second)
 
     codes = [(issue.code, issue.field) for issue in result.validation.issues]
     assert (ErrorCodeEnum.LIST_NAME_DUPLICATE, "task_lists.1.name") in codes

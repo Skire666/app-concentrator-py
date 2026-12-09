@@ -6,6 +6,8 @@ from typing import Final, Self
 
 from concentrator.application.settings.settings_defaults import SettingsDefaults
 from concentrator.domain.settings.user_settings import UserSettings
+from concentrator.domain.site_lock.site_lock import SiteLock
+from concentrator.domain.site_lock.site_lock_rules import SiteLockLimits
 from concentrator.domain.timer.hourly_chime import HourlyChime
 from concentrator.domain.timer.timer_config import TimerConfig
 from concentrator.domain.timer.timer_limits import TimerLimits
@@ -34,6 +36,7 @@ class UserData:
         task_lists: TODO lists (``[[task_lists]]``, phase 5); ``None`` or empty until the first list
             (Inbox) is created.
         tasks: Tasks of every list (``[[tasks]]``, phase 5).
+        site_lock: Sites of the Lock page and free time taken (``[site_lock]``, ADR-048).
     """
 
     schema_version: int
@@ -43,6 +46,7 @@ class UserData:
     hourly_chime: HourlyChime | None = None
     task_lists: TaskListsCollection | None = None
     tasks: TasksCollection | None = None
+    site_lock: SiteLock | None = None
 
     @classmethod
     def initial(
@@ -52,6 +56,7 @@ class UserData:
         timer_presets: TimerPresetsCollection,
         hourly_chime: HourlyChime,
         task_lists: TaskListsCollection,
+        site_lock: SiteLock,
     ) -> Self:
         """Content of a new data file.
 
@@ -61,6 +66,7 @@ class UserData:
             timer_presets: Favorites of the new file.
             hourly_chime: Hourly chime of the new file.
             task_lists: Lists of the new file (the Inbox).
+            site_lock: Lock of the new file (no site, no free time taken).
 
         Returns:
             The data, at the current schema version.
@@ -73,6 +79,7 @@ class UserData:
             hourly_chime=hourly_chime,
             task_lists=task_lists,
             tasks=TasksCollection(),
+            site_lock=site_lock,
         )
 
     def with_settings(self, settings: UserSettings) -> Self:
@@ -141,6 +148,17 @@ class UserData:
         """
         return replace(self, tasks=tasks)
 
+    def with_site_lock(self, site_lock: SiteLock) -> Self:
+        """Return a copy with another site lock.
+
+        Args:
+            site_lock: New lock.
+
+        Returns:
+            The changed data.
+        """
+        return replace(self, site_lock=site_lock)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserDataLimits:
@@ -150,11 +168,13 @@ class UserDataLimits:
         timer: Bounds of the timer configuration and of the favorites, applied by the domain rules.
         settings: Values of the ``[settings]`` keys that a file written before phase 4 does not have.
         todo: Bounds of the lists and tasks, applied by the domain rules.
+        site_lock: Bounds of the site lock, applied by the domain rules.
     """
 
     timer: TimerLimits
     settings: SettingsDefaults
     todo: TodoLimits
+    site_lock: SiteLockLimits
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

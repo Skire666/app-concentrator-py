@@ -17,6 +17,7 @@ from concentrator.domain.todo.priority_enum import PriorityEnum
 from concentrator.domain.todo.task_sort_key_enum import TaskSortKeyEnum
 from concentrator.infrastructure.config.ini_config_loader import IniConfigLoader
 from concentrator.infrastructure.system.app_paths import AppPaths
+from tests.fakes.app_config_factory import make_lock_section
 
 SHIPPED_INI = AppPaths.from_runtime().config_file
 
@@ -78,6 +79,12 @@ def test_shipped_ini_loads_with_tokens_resolved(paths: AppPaths, tmp_path: Path)
     assert config.links == LinksSection(url_schemes=("http", "https"), max_links_in_menu=10)
     assert config.paths.ui_state_file == tmp_path / "roaming" / "Concentrator" / "ui-state.ini"
     assert config.paths.log_dir == tmp_path / "local" / "Concentrator" / "logs"
+    assert config.paths.lock_exchange_dir == tmp_path / "local" / "Concentrator" / "lock"
+    assert (
+        config.paths.chrome_history_file
+        == tmp_path / "local" / "Google" / "Chrome" / "User Data" / "Default" / "History"
+    )
+    assert config.lock == make_lock_section()
     assert config.journal == JournalSection(
         search_debounce_ms=150,
         copy_max_rows=2000,
@@ -240,6 +247,12 @@ def test_unexpected_key_is_reported(paths: AppPaths, tmp_path: Path) -> None:
             "default_notify_when_inactive = 2",
             "settings.default_notify_when_inactive",
         ),
+        ("max_sites = 200", "max_sites = 0", "lock.max_sites"),
+        ("free_minutes = 30", "free_minutes = 200", "lock"),
+        ("min_free_seconds = 60", "min_free_seconds = 1801", "lock"),
+        ("challenge_max_term = 9", "challenge_max_term = 0", "lock.challenge_max_term"),
+        ("challenge_min_term = 1", "challenge_min_term = 10", "lock"),
+        ("helper_timeout_ms = 30000", "helper_timeout_ms = 999", "lock.helper_timeout_ms"),
     ],
 )
 def test_invalid_value_is_reported(paths: AppPaths, tmp_path: Path, old: str, new: str, field: str) -> None:

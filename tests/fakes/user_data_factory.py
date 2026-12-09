@@ -8,6 +8,9 @@ from concentrator.application.storage.user_data import StoredUserData, UserData,
 from concentrator.domain.settings.language_enum import LanguageEnum
 from concentrator.domain.settings.log_level_enum import LogLevelEnum
 from concentrator.domain.settings.user_settings import UserSettings, UserSettingsId
+from concentrator.domain.site_lock.free_time import FreeTimeQuota
+from concentrator.domain.site_lock.site_lock import SiteLock, SiteLockId
+from concentrator.domain.site_lock.site_lock_rules import SiteLockLimits
 from concentrator.domain.timer.timer_config import TimerConfig
 from concentrator.domain.todo.task_lists_collection import TaskListsCollection
 from tests.fakes.timer_extras_factory import make_chime, make_spec_presets
@@ -19,9 +22,24 @@ CREATED_AT: Final = datetime(2026, 11, 6, 16, 40, tzinfo=UTC)
 UPDATED_AT: Final = datetime(2026, 11, 6, 16, 44, 3, tzinfo=UTC)
 SAVED_AT: Final = datetime(2026, 11, 6, 16, 44, 3, tzinfo=UTC)
 SETTINGS_DEFAULTS: Final = SettingsDefaults(log_level=LogLevelEnum.INFO, notify_when_inactive=True)
-USER_DATA_LIMITS: Final = UserDataLimits(timer=LIMITS, settings=SETTINGS_DEFAULTS, todo=TODO_LIMITS)
+SITE_LOCK_LIMITS: Final = SiteLockLimits(
+    max_sites=200, free_time=FreeTimeQuota(allowance_seconds=1800, window_seconds=10_800, minimum_seconds=60)
+)
+USER_DATA_LIMITS: Final = UserDataLimits(
+    timer=LIMITS, settings=SETTINGS_DEFAULTS, todo=TODO_LIMITS, site_lock=SITE_LOCK_LIMITS
+)
+SITE_LOCK_ID: Final = SiteLockId("019a5c23-3333-7eee-8fff-5e6f7a8b9c0d")
+SITE_LOCK_TEXT: Final = """
+[site_lock]
+id = '019a5c23-3333-7eee-8fff-5e6f7a8b9c0d'
+created_at = '2026-11-06T16:40:00Z'
+updated_at = '2026-11-06T16:40:00Z'
+sites = []
+free_periods = []
+"""
 
-SPEC_EXAMPLE_TEXT: Final = """\
+SPEC_EXAMPLE_TEXT: Final = (
+    """\
 # Concentrator user data. Schema version 2.
 # Close Concentrator before editing this file by hand. Comments are not preserved.
 schema_version = 2
@@ -79,6 +97,8 @@ description = [
 priority = 3
 position = 0
 """
+    + SITE_LOCK_TEXT
+)
 
 
 def make_settings(
@@ -104,7 +124,12 @@ def make_user_data(language: LanguageEnum = LanguageEnum.FRENCH, timer: TimerCon
         make_spec_presets(),
         make_chime(),
         TaskListsCollection((make_spec_list(),)),
+        make_site_lock(),
     )
+
+
+def make_site_lock() -> SiteLock:
+    return SiteLock.create(SITE_LOCK_ID, CREATED_AT)
 
 
 def make_stored(language: LanguageEnum = LanguageEnum.FRENCH, saved_at: datetime = SAVED_AT) -> StoredUserData:

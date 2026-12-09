@@ -32,6 +32,8 @@ class PathsSection:
     ui_state_file: Path
     log_dir: Path
     backup_dir: Path
+    lock_exchange_dir: Path
+    chrome_history_file: Path
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -161,6 +163,23 @@ class LinksSection:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LockSection:
+    """``[lock]``: the Lock page, which blocks sites through the hosts file (ADR-048)."""
+
+    max_sites: int
+    free_minutes: int
+    free_window_minutes: int
+    min_free_seconds: int
+    relock_retry_seconds: int
+    helper_timeout_ms: int
+    challenge_terms: int
+    challenge_min_term: int
+    challenge_max_term: int
+    history_hours: int
+    top_sites_count: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class I18nSection:
     """``[i18n]``: UI languages."""
 
@@ -183,4 +202,5 @@ class AppConfig:
     journal: JournalSection
     settings: SettingsSection
     links: LinksSection
+    lock: LockSection
     i18n: I18nSection

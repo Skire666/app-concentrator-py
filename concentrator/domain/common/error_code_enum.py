@@ -1,8 +1,8 @@
 """Error codes carried by validation issues.
 
 Ranges: ``1xxx`` common validation, ``2xxx`` storage, ``3xxx`` config and i18n, ``4xxx`` timer,
-``5xxx`` todo, ``7xxx`` system (``6xxx``, the focus queue removed by ADR-046, is never reused). Every code has
-the UI message key ``error.<name_lowercase>`` in both catalogs.
+``5xxx`` todo, ``7xxx`` system, ``8xxx`` site lock (``6xxx``, the focus queue removed by ADR-046, is never
+reused). Every code has the UI message key ``error.<name_lowercase>`` in both catalogs.
 """
 
 from typing import Final
@@ -122,6 +122,40 @@ class ErrorCodeEnum(BaseIntEnum):
     INSTANCE_LOCK_FAILED = 7201
     INSTANCE_SERVER_FAILED = 7202
     APP_USER_MODEL_ID_FAILED = 7203
+
+    # 80xx site lock: the sites, the free time and the unlock question (ADR-048)
+    LOCK_SITE_INVALID = 8001
+    LOCK_SITE_WILDCARD = 8002
+    LOCK_SITE_IP_ADDRESS = 8003
+    LOCK_SITE_DUPLICATE = 8004
+    LOCK_SITES_EMPTY = 8005
+    LOCK_SITES_TOO_MANY = 8006
+    LOCK_FREE_PERIOD_INVALID = 8007
+    LOCK_FREE_TIME_EXHAUSTED = 8008
+    LOCK_ANSWER_WRONG = 8009
+    LOCK_STATE_INVALID = 8010
+
+    # 81xx hosts file
+    LOCK_HOSTS_NOT_FOUND = 8101
+    LOCK_HOSTS_UNREADABLE = 8102
+    LOCK_HOSTS_ACCESS_DENIED = 8103
+    LOCK_HOSTS_WRITE_FAILED = 8104
+    LOCK_HOSTS_BLOCK_DAMAGED = 8105
+    LOCK_HOSTS_ENCODING_UNSUPPORTED = 8106
+    LOCK_HOSTS_BACKUP_FAILED = 8107
+    LOCK_DNS_FLUSH_FAILED = 8108
+
+    # 82xx administrator rights (one UAC request per change) and the hosts helper
+    LOCK_ELEVATION_CANCELLED = 8201
+    LOCK_ELEVATION_FAILED = 8202
+    LOCK_HELPER_TIMEOUT = 8203
+    LOCK_HELPER_FAILED = 8204
+    LOCK_HELPER_REQUEST_INVALID = 8205
+
+    # 83xx browser history
+    LOCK_HISTORY_NOT_FOUND = 8301
+    LOCK_HISTORY_UNREADABLE = 8302
+    LOCK_HISTORY_FORMAT_UNKNOWN = 8303
 
     @property
     def category(self) -> ErrorCategoryEnum:

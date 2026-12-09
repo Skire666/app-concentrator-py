@@ -11,6 +11,7 @@ from concentrator.application.common.app_config import (
     I18nSection,
     JournalSection,
     LinksSection,
+    LockSection,
     LoggingSection,
     PathsSection,
     SettingsSection,
@@ -129,6 +130,23 @@ def make_settings_section(**changes: LogLevelEnum | bool) -> SettingsSection:
     return replace(section, **changes)
 
 
+def make_lock_section(**changes: int) -> LockSection:
+    section = LockSection(
+        max_sites=200,
+        free_minutes=30,
+        free_window_minutes=180,
+        min_free_seconds=60,
+        relock_retry_seconds=60,
+        helper_timeout_ms=30_000,
+        challenge_terms=3,
+        challenge_min_term=1,
+        challenge_max_term=9,
+        history_hours=24,
+        top_sites_count=10,
+    )
+    return replace(section, **changes)
+
+
 def make_app_config(
     root: Path = Path("C:/concentrator-tests"),
     ui: UiSection | None = None,
@@ -137,6 +155,7 @@ def make_app_config(
     chime: ChimeSection | None = None,
     journal: JournalSection | None = None,
     todo: TodoSection | None = None,
+    lock: LockSection | None = None,
 ) -> AppConfig:
     return AppConfig(
         app=AppSection(
@@ -151,6 +170,8 @@ def make_app_config(
             ui_state_file=root / "roaming" / "ui-state.ini",
             log_dir=root / "local" / "logs",
             backup_dir=root / "roaming" / "backups",
+            lock_exchange_dir=root / "local" / "lock",
+            chrome_history_file=root / "local" / "Chrome" / "History",
         ),
         ui=ui or make_ui_section(),
         storage=storage or make_storage_section(),
@@ -167,5 +188,6 @@ def make_app_config(
         journal=journal or make_journal_section(),
         settings=make_settings_section(),
         links=LinksSection(url_schemes=("http", "https"), max_links_in_menu=10),
+        lock=lock or make_lock_section(),
         i18n=I18nSection(default_language=LanguageEnum.ENGLISH, fallback_language=LanguageEnum.ENGLISH),
     )
