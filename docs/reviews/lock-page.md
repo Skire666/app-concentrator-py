@@ -12,7 +12,8 @@ Decisions in ADR-048.
 |---|---|
 | `aef58de` `feat(lock)` | Domain `site_lock` (host names, list, free time ledger, rules, unlock question, ranking), error codes `8xxx`; `[site_lock]` section (schema version 2 kept) and `[lock]` ini section; hosts file block (bytes), safe rewriting and `.bak`; request and answer files of the hosts helper; `ShellExecuteExW` `runas` launcher; DNS flush; registry path of the hosts file; Chrome history reader (`sqlite3` on a copy); `SiteLockEngine` and the most visited sites on the writer thread; furryp contracts. |
 | `29220d7` `feat(ui)` | Lock page (2x2 grid), unlock dialog, module bar button and icon, catalogs EN/FR, mnemonics, `ShutdownPresenter.run_before_close` (blocks the sites again when quitting during the free time), bootstrap wiring, build of `ConcentratorHostsHelper.exe`, self-check of SQLite and of the helper. |
-| docs commit | ADR-048, `AGENTS.md`, `USAGE.md`, `README.md`, `CHANGELOG.md`, this report. |
+| `6743ac7` `docs` | ADR-048, `AGENTS.md`, `USAGE.md`, `README.md`, `CHANGELOG.md`, this report. |
+| `c120d3a` `build` | The helper bundle trimmed like the application: 21.9 MB to 12.3 MB. |
 
 ## Decisions approved with the plan
 
