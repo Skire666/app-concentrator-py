@@ -108,7 +108,6 @@ class UiSectionSchema(BaseModel):
     model_config = _STRICT
 
     module_bar_width_px: Annotated[int, Field(ge=40, le=400)]
-    zone1_ratio_percent: Annotated[int, Field(ge=30, le=90)]
     default_window_width_px: WindowSide
     default_window_height_px: WindowSide
     min_window_width_px: WindowSide
@@ -120,6 +119,7 @@ class UiSectionSchema(BaseModel):
     dialog_spacing_px: Annotated[int, Field(ge=0, le=50)]
     timer_font_family: Text
     timer_font_size_px: Annotated[int, Field(ge=8, le=400)]
+    clock_page_width_px: WindowSide
     alert_blink_interval_ms: Annotated[int, Field(ge=100, le=5_000)]
 
     @model_validator(mode="after")

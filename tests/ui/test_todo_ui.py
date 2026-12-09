@@ -1,4 +1,4 @@
-"""Zone 1 of the main window and the TODO dialogs, on the offscreen platform."""
+"""The Focus page of the main window and the TODO dialogs, on the offscreen platform."""
 
 from datetime import date
 

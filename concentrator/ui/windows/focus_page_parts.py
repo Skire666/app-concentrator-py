@@ -2,31 +2,27 @@
 
 from PySide6.QtWidgets import QSplitter, QTabWidget, QVBoxLayout, QWidget
 
-from concentrator.presentation.timer.timer_layout import TimerLayout
 from concentrator.presentation.todo.todo_layout import TodoLayout
-from concentrator.ui.panels.presets_panel import PresetsPanel
 from concentrator.ui.panels.quick_add_panel import QuickAddPanel
-from concentrator.ui.panels.special_options_panel import SpecialOptionsPanel
 from concentrator.ui.panels.task_details_panel import TaskDetailsPanel
 from concentrator.ui.panels.task_filter_panel import TaskFilterPanel
 from concentrator.ui.panels.task_history_panel import TaskHistoryPanel
 from concentrator.ui.panels.task_table_panel import TaskTablePanel
-from concentrator.ui.panels.timer_panel import TimerPanel
 from concentrator.ui.panels.todo_tabs_panel import TodoTabsPanel
 from concentrator.ui.panels.todo_toggles_panel import TodoTogglesPanel
 from concentrator.ui.panels.todo_toolbar_panel import TodoToolbarPanel
 
 
-def zone1_bars(zone1: QWidget) -> tuple[TodoTabsPanel, TodoToolbarPanel, QuickAddPanel, TaskFilterPanel]:
+def todo_bars(page: QWidget) -> tuple[TodoTabsPanel, TodoToolbarPanel, QuickAddPanel, TaskFilterPanel]:
     """Create the bars above the task table.
 
     Args:
-        zone1: Container of zone 1.
+        page: The Focus page.
 
     Returns:
         List tabs, toolbar, quick add field and filter bar.
     """
-    return TodoTabsPanel(zone1), TodoToolbarPanel(zone1), QuickAddPanel(zone1), TaskFilterPanel(zone1)
+    return TodoTabsPanel(page), TodoToolbarPanel(page), QuickAddPanel(page), TaskFilterPanel(page)
 
 
 def table_pane(splitter: QSplitter, todo_layout: TodoLayout) -> tuple[QWidget, TaskTablePanel, TodoTogglesPanel]:
@@ -61,16 +57,3 @@ def info_tabs(splitter: QSplitter) -> tuple[QTabWidget, TaskDetailsPanel, TaskHi
     """
     tabs = QTabWidget(splitter)
     return tabs, TaskDetailsPanel(tabs), TaskHistoryPanel(tabs)
-
-
-def zone2_panels(timer_layout: TimerLayout, zone2: QWidget) -> tuple[TimerPanel, PresetsPanel, SpecialOptionsPanel]:
-    """Create the panels of zone 2.
-
-    Args:
-        timer_layout: Font of the timer digits and spacing of the favorites.
-        zone2: Container of zone 2.
-
-    Returns:
-        Timer, favorites and special options.
-    """
-    return TimerPanel(timer_layout, zone2), PresetsPanel(timer_layout, zone2), SpecialOptionsPanel(zone2)

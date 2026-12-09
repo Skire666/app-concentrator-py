@@ -124,19 +124,22 @@ def test_a_double_click_on_start_performs_one_start(qtbot: QtBot) -> None:
     assert harness.timer.queries.current_view().state is TimerStateEnum.PAUSED
 
 
-def test_ringing_on_another_page_highlights_the_focus_button(qtbot: QtBot) -> None:
+def test_ringing_on_another_page_highlights_the_clock_button(qtbot: QtBot) -> None:
     harness = ShellHarness()
     qtbot.addWidget(harness.window)
     harness.timer.engine.change(lambda session, now: session.start(now, Duration(1)), TimerTransitionEnum.STARTED)
-    harness.window.module_bar.button(ActionIdEnum.SHELL_SHOW_JOURNAL).click()
-    harness.turn()
 
     harness.timer.advance(seconds=1)
     harness.turn()
 
-    focus = harness.window.module_bar.button(ActionIdEnum.SHELL_SHOW_FOCUS)
-    assert focus.property("highlighted") is True
+    bar = harness.window.module_bar
+    clock = bar.button(ActionIdEnum.SHELL_SHOW_CLOCK)
+    assert clock.property("highlighted") is True
+    assert bar.button(ActionIdEnum.SHELL_SHOW_FOCUS).property("highlighted") is not True
     assert harness.window.timer_panel.digits.text() == "00:00:00"
+    clock.click()
+    harness.turn()
+    assert clock.property("highlighted") is False
 
 
 def test_edit_form_panel_shows_the_snapshot_without_emitting(qtbot: QtBot) -> None:

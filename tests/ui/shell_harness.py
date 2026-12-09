@@ -55,7 +55,6 @@ class ShellHarness:
         self.layout = ShellLayout.from_ui_section(config.ui)
         self.layout = ShellLayout(
             module_bar_width_px=module_bar_width_px,
-            zone1_ratio_percent=self.layout.zone1_ratio_percent,
             default_width_px=self.layout.default_width_px,
             default_height_px=self.layout.default_height_px,
             min_width_px=self.layout.min_width_px,

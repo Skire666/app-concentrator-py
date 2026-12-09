@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QScrollArea,
-    QSplitter,
     QTabBar,
     QWidget,
 )
@@ -227,16 +226,26 @@ def shown(qtbot: QtBot) -> ShellHarness:
     return harness
 
 
-def test_focus_page_zones_are_keyboard_ready(shown: ShellHarness) -> None:
+def test_focus_page_is_keyboard_ready(shown: ShellHarness) -> None:
     todo = shown.todo
     for number in range(2):
         assert todo.task_commands.quick_add(WORK_LIST_ID, f"Task {number}").is_success
     shown.turn()
-    splitter = shown.window.focus_page.findChildren(QSplitter)[0]
 
-    zones = [_seen(cast("QWidget", splitter.widget(index))) for index in range(splitter.count())]
+    seen = _seen(shown.window.focus_page)
 
-    assert [(zone.backward_steps, zone.unnamed) for zone in zones] == [([], []), ([], [])]
+    assert (seen.backward_steps, seen.unnamed) == ([], [])
+
+
+def test_clock_page_is_keyboard_ready(shown: ShellHarness) -> None:
+    shown.window.module_bar.button(ActionIdEnum.SHELL_SHOW_CLOCK).click()
+    shown.turn()
+    page = shown.window.clock_page
+
+    seen = _seen(page)
+
+    assert (seen.backward_steps, seen.unnamed) == ([], [])
+    assert len(_tab_chain(page)) >= len(shown.window.timer_panel.buttons)
 
 
 def test_journal_page_is_keyboard_ready(shown: ShellHarness) -> None:
@@ -284,7 +293,8 @@ def test_no_scroll_area_is_a_tab_stop(shown: ShellHarness) -> None:
     shown.window.module_bar.button(ActionIdEnum.SHELL_SHOW_SETTINGS).click()
     shown.turn()
 
-    stops = _tab_chain(shown.window.focus_page) + _tab_chain(shown.window.settings_page)
+    window = shown.window
+    stops = _tab_chain(window.focus_page) + _tab_chain(window.clock_page) + _tab_chain(window.settings_page)
 
     assert [widget for widget in stops if isinstance(widget, QScrollArea)] == []
 

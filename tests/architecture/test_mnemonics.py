@@ -57,6 +57,7 @@ WINDOWS: Final = {
     ),
     "settings page": (
         "action.shell_show_focus",
+        "action.shell_show_clock",
         "action.shell_show_journal",
         "action.shell_show_settings",
         "settings.language",

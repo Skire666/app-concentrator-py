@@ -12,7 +12,6 @@ class ShellLayout:
 
     Attributes:
         module_bar_width_px: Fixed width of the module bar.
-        zone1_ratio_percent: Initial share of zone 1 on the Focus page.
         default_width_px: Window width when no layout was saved yet.
         default_height_px: Window height when no layout was saved yet.
         min_width_px: Minimum window width.
@@ -20,7 +19,6 @@ class ShellLayout:
     """
 
     module_bar_width_px: int
-    zone1_ratio_percent: int
     default_width_px: int
     default_height_px: int
     min_width_px: int
@@ -38,7 +36,6 @@ class ShellLayout:
         """
         return cls(
             module_bar_width_px=ui.module_bar_width_px,
-            zone1_ratio_percent=ui.zone1_ratio_percent,
             default_width_px=ui.default_window_width_px,
             default_height_px=ui.default_window_height_px,
             min_width_px=ui.min_window_width_px,

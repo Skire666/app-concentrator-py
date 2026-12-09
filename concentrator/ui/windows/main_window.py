@@ -10,7 +10,6 @@ from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from concentrator.presentation.common.layout_keys import (
-    LAYOUT_FOCUS_PAGE_SPLITTER,
     LAYOUT_JOURNAL_HEADER,
     LAYOUT_JOURNAL_SPLITTER,
     LAYOUT_MAIN_WINDOW_GEOMETRY,
@@ -30,6 +29,7 @@ from concentrator.ui.panels.status_bar_panel import StatusBarPanel
 from concentrator.ui.panels.timer_panel import TimerPanel
 from concentrator.ui.support.icon_loader import IconLoader
 from concentrator.ui.support.layout_codec import decode_blob, encode_blob
+from concentrator.ui.windows.clock_page import ClockPage
 from concentrator.ui.windows.focus_page import FocusPage
 from concentrator.ui.windows.journal_page import JournalPage
 from concentrator.ui.windows.settings_page import SettingsPage
@@ -79,7 +79,8 @@ class MainWindow(QWidget):
         self._module_bar = ModuleBarPanel(layouts.shell.module_bar_width_px, icons, self)
         self._status_bar = StatusBarPanel(self)
         self._pages = QStackedWidget(self)
-        self._focus_page = FocusPage(layouts.shell.zone1_ratio_percent, layouts.timer, layouts.todo, self._pages)
+        self._focus_page = FocusPage(layouts.todo, self._pages)
+        self._clock_page = ClockPage(layouts.timer, self._pages)
         self._journal_page = JournalPage(layouts.journal, self._pages)
         self._settings_page = SettingsPage(layouts.timer.spacing_px, self._pages)
         self._build_layout()
@@ -101,6 +102,11 @@ class MainWindow(QWidget):
         return self._focus_page
 
     @property
+    def clock_page(self) -> ClockPage:
+        """Clock page: timer, favorites and special options."""
+        return self._clock_page
+
+    @property
     def journal_page(self) -> JournalPage:
         """Menu B page."""
         return self._journal_page
@@ -112,18 +118,18 @@ class MainWindow(QWidget):
 
     @property
     def timer_panel(self) -> TimerPanel:
-        """Timer at the top of zone 2."""
-        return self._focus_page.timer_panel
+        """Timer of the Clock page."""
+        return self._clock_page.timer_panel
 
     @property
     def presets_panel(self) -> PresetsPanel:
-        """Favorites of zone 2."""
-        return self._focus_page.presets_panel
+        """Favorites of the Clock page."""
+        return self._clock_page.presets_panel
 
     @property
     def special_options_panel(self) -> SpecialOptionsPanel:
-        """Special options of zone 2."""
-        return self._focus_page.special_options_panel
+        """Special options of the Clock page."""
+        return self._clock_page.special_options_panel
 
     @property
     def current_page_index(self) -> int:
@@ -189,9 +195,6 @@ class MainWindow(QWidget):
                 LAYOUT_MAIN_WINDOW_GEOMETRY, self.saveGeometry, self.restoreGeometry, self._apply_default_geometry
             ),
             _LayoutPart(
-                LAYOUT_FOCUS_PAGE_SPLITTER, focus.splitter_state, focus.restore_splitter_state, focus.reset_splitter
-            ),
-            _LayoutPart(
                 LAYOUT_TODO_SPLITTER,
                 focus.todo_splitter_state,
                 focus.restore_todo_splitter_state,
@@ -213,37 +216,19 @@ class MainWindow(QWidget):
             presenters: Presenters of the panels.
             renderer: Render coordinator.
         """
-        shell, status_bar, timer = presenters.shell, presenters.status_bar, presenters.timer
+        shell, status_bar = presenters.shell, presenters.status_bar
         self._module_bar.action_requested.connect(shell.on_action_requested)
         self._status_bar.action_requested.connect(status_bar.on_action_requested)
-        self.timer_panel.action_requested.connect(timer.on_action_requested)
         renderer.register(RenderSectionEnum.SHELL, shell.build_shell_snapshot, self.render_shell)
         renderer.register(RenderSectionEnum.STATUS_BAR, status_bar.build_snapshot, self._status_bar.render_snapshot)
-        renderer.register(RenderSectionEnum.TIMER, timer.build_snapshot, self.timer_panel.render_snapshot)
-        self._wire_timer_extras(presenters, renderer)
         self._focus_page.connect_todo(presenters.todo, renderer)
+        self._clock_page.connect_presenters(presenters.timer, presenters.presets, presenters.chime, renderer)
         self._journal_page.connect_presenter(presenters.journal, renderer)
         self._settings_page.connect_presenters(presenters.settings, presenters.settings_files, renderer)
 
-    def _wire_timer_extras(self, presenters: MainWindowPresenters, renderer: RenderCoordinator) -> None:
-        """Connect the favorites and the special options and register their render sections.
-
-        Args:
-            presenters: Presenters of the panels.
-            renderer: Render coordinator.
-        """
-        presets, chime = presenters.presets, presenters.chime
-        self.presets_panel.action_requested.connect(presets.on_action_requested)
-        self.presets_panel.preset_action_requested.connect(presets.on_preset_action_requested)
-        self.special_options_panel.action_requested.connect(chime.on_action_requested)
-        renderer.register(RenderSectionEnum.PRESETS, presets.build_snapshot, self.presets_panel.render_snapshot)
-        renderer.register(
-            RenderSectionEnum.SPECIAL_OPTIONS, chime.build_snapshot, self.special_options_panel.render_snapshot
-        )
-
     def _build_layout(self) -> None:
         """``QHBoxLayout[module bar, QVBoxLayout[pages, status bar]]``."""
-        for page in (self._focus_page, self._journal_page, self._settings_page):
+        for page in (self._focus_page, self._clock_page, self._journal_page, self._settings_page):
             self._pages.addWidget(page)
         content = QVBoxLayout()
         content.setContentsMargins(0, 0, 0, 0)

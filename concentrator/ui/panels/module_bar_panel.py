@@ -1,4 +1,4 @@
-"""Left vertical bar with the Focus, Journal and Settings buttons (full window height)."""
+"""Left vertical bar with the Focus, Clock, Journal and Settings buttons (full window height)."""
 
 from types import MappingProxyType
 from typing import Final, override
@@ -16,6 +16,7 @@ from concentrator.ui.widgets.badge_button import BadgeButton
 MODULE_ICON_FILES: Final = MappingProxyType(
     {
         ActionIdEnum.SHELL_SHOW_FOCUS: "module-focus.svg",
+        ActionIdEnum.SHELL_SHOW_CLOCK: "module-clock.svg",
         ActionIdEnum.SHELL_SHOW_JOURNAL: "module-journal.svg",
         ActionIdEnum.SHELL_SHOW_SETTINGS: "module-settings.svg",
     }

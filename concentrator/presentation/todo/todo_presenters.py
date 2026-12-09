@@ -18,7 +18,7 @@ from concentrator.presentation.todo.todo_toolbar_presenter import TodoToolbarPre
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TodoPresenters:
-    """Everything zone 1 and its dialogs talk to.
+    """Everything the Focus page and its dialogs talk to.
 
     Attributes:
         tabs: List tabs and list actions.

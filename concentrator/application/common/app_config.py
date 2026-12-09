@@ -39,7 +39,6 @@ class UiSection:
     """``[ui]``: sizes and timings of the user interface."""
 
     module_bar_width_px: int
-    zone1_ratio_percent: int
     default_window_width_px: int
     default_window_height_px: int
     min_window_width_px: int
@@ -51,6 +50,7 @@ class UiSection:
     dialog_spacing_px: int
     timer_font_family: str
     timer_font_size_px: int
+    clock_page_width_px: int
     alert_blink_interval_ms: int
 
 
@@ -105,7 +105,7 @@ class ChimeSection:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TodoSection:
-    """``[todo]``: limits of the lists and tasks, defaults of the TODO manager (zone 1)."""
+    """``[todo]``: limits of the lists and tasks, defaults of the TODO manager (Focus page)."""
 
     max_task_text_length: int
     max_list_name_length: int

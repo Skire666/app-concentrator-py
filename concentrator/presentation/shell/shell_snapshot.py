@@ -35,7 +35,7 @@ class ShellSnapshot:
 
     Attributes:
         window_title: Translated window title.
-        module_buttons: Focus, Journal and Settings buttons, in bar order.
+        module_buttons: Focus, Clock, Journal and Settings buttons, in bar order.
         active_page_index: Index of the visible page, in the same order.
     """
 

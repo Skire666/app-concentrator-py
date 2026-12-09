@@ -1,4 +1,4 @@
-"""Timer at the top of zone 2: digits, caption, three buttons."""
+"""Timer at the top of the Clock page: digits, caption, three buttons."""
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget

@@ -1,4 +1,4 @@
-"""A TODO list, shown as a tab of zone 1."""
+"""A TODO list, shown as a tab of the Focus page."""
 
 from dataclasses import dataclass, replace
 from datetime import datetime

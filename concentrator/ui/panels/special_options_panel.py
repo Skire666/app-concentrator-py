@@ -1,4 +1,4 @@
-"""Special options of zone 2: "Chime every hour", its active hours and the "..." button."""
+"""Special options of the Clock page: "Chime every hour", its active hours and the "..." button."""
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget

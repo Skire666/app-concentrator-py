@@ -1,4 +1,4 @@
-"""Favorites of zone 2: a wrapping row of buttons, a context menu on each, and "Add..."."""
+"""Favorites of the Clock page: a wrapping row of buttons, a context menu on each, and "Add..."."""
 
 from dataclasses import replace
 from functools import partial

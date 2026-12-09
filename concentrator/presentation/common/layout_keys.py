@@ -9,7 +9,6 @@ from typing import Final
 LAYOUT_GROUP: Final = "layout"
 LAYOUT_PREFIX: Final = f"{LAYOUT_GROUP}/"
 LAYOUT_MAIN_WINDOW_GEOMETRY: Final = "layout/main_window/geometry"
-LAYOUT_FOCUS_PAGE_SPLITTER: Final = "layout/focus_page/splitter"
 LAYOUT_JOURNAL_SPLITTER: Final = "layout/journal_page/splitter"
 LAYOUT_JOURNAL_HEADER: Final = "layout/journal_page/header"
 LAYOUT_JOURNAL_LEVELS: Final = "layout/journal_page/levels"

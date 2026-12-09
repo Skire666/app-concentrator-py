@@ -46,10 +46,11 @@ def test_initial_shell_snapshot_shows_the_focus_page(harness: _Harness) -> None:
     assert snapshot.active_page_index == 0
     assert [button.text for button in snapshot.module_buttons] == [
         "en:action.shell_show_focus",
+        "en:action.shell_show_clock",
         "en:action.shell_show_journal",
         "en:action.shell_show_settings",
     ]
-    assert [button.checked for button in snapshot.module_buttons] == [True, False, False]
+    assert [button.checked for button in snapshot.module_buttons] == [True, False, False, False]
     assert all(button.enabled and not button.highlighted for button in snapshot.module_buttons)
     assert snapshot.module_buttons[0].tooltip == "en:action.shell_show_focus.tooltip"
 
@@ -60,9 +61,20 @@ def test_module_action_switches_page_and_renders_the_shell_only(harness: _Harnes
     assert harness.presenter.active_page is ShellPageEnum.JOURNAL
     assert harness.status == []
     last = harness.shell[-1]
+    assert last.active_page_index == 2
+    assert [button.checked for button in last.module_buttons] == [False, False, True, False]
+    assert not last.module_buttons[2].enabled
+
+
+def test_clock_action_shows_the_clock_page_second(harness: _Harness) -> None:
+    harness.click(ActionIdEnum.SHELL_SHOW_CLOCK)
+
+    assert harness.presenter.active_page is ShellPageEnum.CLOCK
+    last = harness.shell[-1]
     assert last.active_page_index == 1
-    assert [button.checked for button in last.module_buttons] == [False, True, False]
-    assert not last.module_buttons[1].enabled
+    assert last.module_buttons[1].action is ActionIdEnum.SHELL_SHOW_CLOCK
+    assert last.module_buttons[1].checked
+    assert last.module_buttons[1].tooltip == "en:action.shell_show_clock.tooltip"
 
 
 def test_busy_module_button_is_enabled_again_after_the_cooldown(harness: _Harness) -> None:
@@ -70,7 +82,7 @@ def test_busy_module_button_is_enabled_again_after_the_cooldown(harness: _Harnes
 
     harness.scheduler.advance(100)
 
-    assert harness.shell[-1].active_page_index == 2
+    assert harness.shell[-1].active_page_index == 3
     assert all(button.enabled for button in harness.shell[-1].module_buttons)
 
 
@@ -117,7 +129,7 @@ def _badged(count: int) -> tuple[_Harness, _Badge]:
 def test_journal_button_shows_the_number_of_new_errors(count: int, text: str) -> None:
     harness, _badge = _badged(count)
 
-    journal = harness.presenter.build_shell_snapshot().module_buttons[1]
+    journal = harness.presenter.build_shell_snapshot().module_buttons[2]
 
     assert journal.badge == text
     assert ("en:shell.journal.badge.tooltip" in journal.tooltip) is (count > 0)
@@ -129,7 +141,7 @@ def test_journal_page_itself_shows_no_badge() -> None:
 
     harness.presenter.show_page(ShellPageEnum.JOURNAL)
 
-    assert not harness.presenter.build_shell_snapshot().module_buttons[1].badge
+    assert not harness.presenter.build_shell_snapshot().module_buttons[2].badge
 
 
 def test_page_listeners_learn_the_page_shown(harness: _Harness) -> None:

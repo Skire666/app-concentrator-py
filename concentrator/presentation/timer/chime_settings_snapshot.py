@@ -8,7 +8,7 @@ from concentrator.presentation.timer.timer_edit_snapshot import SoundPickerSnaps
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SpecialOptionsSnapshot:
-    """The special options block of zone 2.
+    """The special options block of the Clock page.
 
     Attributes:
         title: Block title.

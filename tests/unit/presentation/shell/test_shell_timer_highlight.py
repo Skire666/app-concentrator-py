@@ -1,4 +1,4 @@
-"""The Focus button is highlighted while the timer rings and another page is shown."""
+"""The Clock button is highlighted while the timer rings and another page is shown."""
 
 from concentrator.application.timer.timer_events import TimerChangedEvent
 from concentrator.domain.timer.timer_transition_enum import TimerTransitionEnum
@@ -36,23 +36,33 @@ def test_no_highlight_while_the_timer_is_silent() -> None:
     setup = Setup()
     setup.show(ActionIdEnum.SHELL_SHOW_JOURNAL)
 
-    assert setup.highlighted() == [False, False, False]
+    assert setup.highlighted() == [False, False, False, False]
 
 
-def test_focus_is_highlighted_when_ringing_on_another_page() -> None:
+def test_clock_is_highlighted_when_ringing_on_the_focus_page() -> None:
+    setup = Setup()
+
+    setup.ringing = True
+
+    assert setup.highlighted() == [False, True, False, False]
+
+
+def test_clock_is_highlighted_when_ringing_on_another_page() -> None:
     setup = Setup()
     setup.show(ActionIdEnum.SHELL_SHOW_SETTINGS)
 
     setup.ringing = True
 
-    assert setup.highlighted() == [True, False, False]
+    assert setup.highlighted() == [False, True, False, False]
 
 
-def test_focus_is_not_highlighted_on_the_focus_page() -> None:
+def test_clock_is_not_highlighted_on_the_clock_page() -> None:
     setup = Setup()
+    setup.show(ActionIdEnum.SHELL_SHOW_CLOCK)
+
     setup.ringing = True
 
-    assert setup.highlighted() == [False, False, False]
+    assert setup.highlighted() == [False, False, False, False]
 
 
 def test_only_transitions_re_render_the_shell() -> None:
@@ -71,4 +81,4 @@ def test_only_transitions_re_render_the_shell() -> None:
         TimerChangedEvent(transitions=(TimerTransitionEnum.ALARM_STARTED,), displayed_seconds=0)
     )
     setup.scheduler.run_pending()
-    assert setup.renders[-1].module_buttons[0].highlighted
+    assert setup.renders[-1].module_buttons[1].highlighted

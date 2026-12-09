@@ -22,6 +22,7 @@ _logger = logging.getLogger(__name__)
 PAGE_ACTIONS: Final = MappingProxyType(
     {
         ActionIdEnum.SHELL_SHOW_FOCUS: ShellPageEnum.FOCUS,
+        ActionIdEnum.SHELL_SHOW_CLOCK: ShellPageEnum.CLOCK,
         ActionIdEnum.SHELL_SHOW_JOURNAL: ShellPageEnum.JOURNAL,
         ActionIdEnum.SHELL_SHOW_SETTINGS: ShellPageEnum.SETTINGS,
     }
@@ -54,7 +55,7 @@ def _no_badge() -> int:
 class ShellPresenter:
     """Builds the ``SHELL`` snapshot and handles the module bar actions.
 
-    While the timer rings and another page is shown, the Focus button is highlighted. The Journal button
+    While the timer rings and another page is shown, the Clock button is highlighted. The Journal button
     shows the number of errors logged while the journal was hidden. A page may refuse to be left (the
     settings page with unsaved changes asks first); page listeners learn which page is shown.
     """
@@ -186,7 +187,7 @@ class ShellPresenter:
             text=self._texts.action_label(action),
             tooltip=tooltip,
             checked=page is self._active_page,
-            highlighted=page is ShellPageEnum.FOCUS and page is not self._active_page and self._timer_ringing(),
+            highlighted=page is ShellPageEnum.CLOCK and page is not self._active_page and self._timer_ringing(),
             enabled=not self._gate.is_busy(action),
             action=action,
             badge=self._badge_text(badge),

@@ -14,6 +14,7 @@ from concentrator.presentation.common.render_section_enum import RenderSectionEn
 ACTION_SECTIONS: Final = MappingProxyType(
     {
         ActionIdEnum.SHELL_SHOW_FOCUS: (RenderSectionEnum.SHELL,),
+        ActionIdEnum.SHELL_SHOW_CLOCK: (RenderSectionEnum.SHELL,),
         ActionIdEnum.SHELL_SHOW_JOURNAL: (RenderSectionEnum.SHELL,),
         ActionIdEnum.SHELL_SHOW_SETTINGS: (RenderSectionEnum.SHELL,),
         ActionIdEnum.SHELL_TOGGLE_LANGUAGE: (RenderSectionEnum.STATUS_BAR,),

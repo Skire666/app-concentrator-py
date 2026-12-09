@@ -22,13 +22,13 @@ class MainWindowPresenters:
         shell: Module bar, pages and title.
         status_bar: Status bar.
         shutdown: Quit question and flush on close.
-        timer: Timer panel.
-        presets: Favorites panel.
-        chime: Special options panel.
+        timer: Timer panel of the Clock page.
+        presets: Favorites panel of the Clock page.
+        chime: Special options panel of the Clock page.
         journal: Journal page.
         settings: Settings form.
         settings_files: File sections of the settings page.
-        todo: TODO manager of zone 1.
+        todo: TODO manager of the Focus page.
     """
 
     shell: ShellPresenter

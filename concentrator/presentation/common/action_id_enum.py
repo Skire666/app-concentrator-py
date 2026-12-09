@@ -101,3 +101,4 @@ class ActionIdEnum(BaseIntEnum):
     TASK_SET_DUE_DATE = 87
     TASK_CLEAR_DUE_DATE = 88
     LINK_OPEN = 89
+    SHELL_SHOW_CLOCK = 101

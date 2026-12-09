@@ -1,1 +1,1 @@
-"""Presenters, snapshots and forms of the TODO manager (zone 1, phase 5)."""
+"""Presenters, snapshots and forms of the TODO manager (Focus page, phase 5)."""

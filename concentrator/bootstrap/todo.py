@@ -205,7 +205,7 @@ def _assemble(
     commands: tuple[TaskListCommands, TaskCommands, LinkCommands, TaskScheduleCommands],
     editors: tuple[TaskEditPresenter, ListEditPresenter],
 ) -> TodoPresenters:
-    """Create the presenters of zone 1 around the dialogs.
+    """Create the presenters of the Focus page around the dialogs.
 
     Args:
         translator: Current-language translator.

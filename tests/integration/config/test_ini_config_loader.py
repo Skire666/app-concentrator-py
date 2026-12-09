@@ -51,7 +51,7 @@ def test_shipped_ini_loads_with_tokens_resolved(paths: AppPaths, tmp_path: Path)
     assert config.app.name == "Concentrator"
     assert config.app.single_instance_timeout_ms == 1000
     assert config.ui.module_bar_width_px == 100
-    assert config.ui.zone1_ratio_percent == 70
+    assert config.ui.clock_page_width_px == 480
     assert config.timer.tick_interval_ms == 100
     assert config.timer.snooze_minutes == 5
     assert config.timer.default_sound == "alarm"
@@ -157,7 +157,7 @@ def test_unexpected_key_is_reported(paths: AppPaths, tmp_path: Path) -> None:
     [
         ("module_bar_width_px = 100", "module_bar_width_px = 401", "ui.module_bar_width_px"),
         ("module_bar_width_px = 100", "module_bar_width_px = wide", "ui.module_bar_width_px"),
-        ("zone1_ratio_percent = 70", "zone1_ratio_percent = 70.5", "ui.zone1_ratio_percent"),
+        ("clock_page_width_px = 480", "clock_page_width_px = 319", "ui.clock_page_width_px"),
         ("action_cooldown_ms = 100", "action_cooldown_ms = 99", "ui.action_cooldown_ms"),
         ("min_window_width_px = 1000", "min_window_width_px = 1500", "ui"),
         ("min_window_height_px = 640", "min_window_height_px = 900", "ui"),

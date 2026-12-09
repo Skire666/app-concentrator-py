@@ -1,4 +1,4 @@
-"""A saved timer duration: a favorite of zone 2."""
+"""A saved timer duration: a favorite of the Clock page."""
 
 from dataclasses import dataclass, replace
 from datetime import datetime

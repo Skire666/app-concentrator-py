@@ -13,10 +13,10 @@ class WindowLayouts:
     """Sizes of the shell and of its pages.
 
     Attributes:
-        shell: Window, module bar and Focus page splitter.
-        timer: Timer digits and favorites.
+        shell: Window and module bar.
+        timer: Timer digits, favorites and width of the Clock page.
         journal: Journal splitter and columns.
-        todo: Zone 1 splitter, task columns and spacing of the TODO dialogs.
+        todo: Focus page splitter, task columns and spacing of the TODO dialogs.
     """
 
     shell: ShellLayout

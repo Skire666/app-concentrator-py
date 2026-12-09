@@ -28,7 +28,6 @@ from concentrator.domain.todo.task_sort_key_enum import TaskSortKeyEnum
 def make_ui_section(**changes: int | str) -> UiSection:
     section = UiSection(
         module_bar_width_px=100,
-        zone1_ratio_percent=70,
         default_window_width_px=1400,
         default_window_height_px=860,
         min_window_width_px=1000,
@@ -40,6 +39,7 @@ def make_ui_section(**changes: int | str) -> UiSection:
         dialog_spacing_px=10,
         timer_font_family="Cascadia Mono",
         timer_font_size_px=64,
+        clock_page_width_px=480,
         alert_blink_interval_ms=500,
     )
     return replace(section, **changes)

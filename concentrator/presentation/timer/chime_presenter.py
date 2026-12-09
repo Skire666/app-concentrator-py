@@ -1,4 +1,4 @@
-"""Special options block of zone 2: the "Chime every hour" check box and its "..." button."""
+"""Special options block of the Clock page: the "Chime every hour" check box and its "..." button."""
 
 import logging
 from collections.abc import Callable

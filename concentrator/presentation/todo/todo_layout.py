@@ -1,4 +1,4 @@
-"""Static sizes of zone 1 and of the TODO dialogs, from ``concentrator.ini``."""
+"""Static sizes of the Focus page and of the TODO dialogs, from ``concentrator.ini``."""
 
 from dataclasses import dataclass
 from typing import Self
@@ -14,7 +14,7 @@ class TodoLayout:
         table_ratio_percent: Initial height share of the task table above the details pane.
         column_widths_px: Default widths of every column but the task column.
         text_width_percent: Share of the task column the text may fill before it is cut.
-        spacing_px: Space between the parts of zone 1 and of the dialogs.
+        spacing_px: Space between the parts of the Focus page and of the dialogs.
     """
 
     table_ratio_percent: int
