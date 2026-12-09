@@ -16,7 +16,7 @@ alarms, one-click timer favorites, an hourly chime and a full TODO list manager.
 - **TODO lists** as tabs, with priorities; tasks with due dates and times, repetition (daily, weekly,
   monthly, yearly), history, filters, accent-insensitive search, bulk actions, and clickable folder paths
   and web addresses.
-- **Lock** page: blocks the sites of a list through the Windows hosts file, with an unlock question, 30 minutes
+- **Lock** page: blocks the sites of a list through the Windows hosts file, with an unlock question, 45 minutes
   of free time per 3 hours and the sites most visited in Chrome.
 - **Focus** page for the TODO lists, **Lock** page and **Clock** page for the timer, favorites and chime; **Journal** page
   showing the application log live; **Settings** page; English and French, switched live.

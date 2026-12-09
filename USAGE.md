@@ -269,10 +269,10 @@ writing them into the hosts file of Windows: the browsers then reach nothing at 
 - **Unlock...** first asks you to add up three numbers from 1 to 9. A wrong answer brings new numbers;
   **Cancel** or Escape keeps the sites blocked. Then Windows asks for administrator rights, and the block
   leaves the hosts file, which is back as it was.
-- **Free time** unblocks the sites for the free time left: at most 30 minutes within any 3 hours
+- **Free time** unblocks the sites for the free time left: at most 45 minutes within any 3 hours
   (`free_minutes` and `free_window_minutes`, `[lock]`). The state line counts down; **End free time** blocks
   them again at once and keeps the rest for later. At the end, Concentrator blocks the sites again by itself
-  (one administrator request; if you decline it, it asks again a minute later). Quitting Concentrator or
+  (one administrator request; if you decline it, it asks again 30 seconds later, `relock_retry_seconds`). Quitting Concentrator or
   opening another data file during the free time blocks the sites first. The free time taken is saved in your
   data file, so restarting Concentrator does not give it back. When none is left, the page says when it comes
   back.
@@ -281,7 +281,8 @@ writing them into the hosts file of Windows: the browsers then reach nothing at 
   without the Concentrator block). The page reads the file again each time you open it.
 - **Most visited sites**: **Read Chrome history** lists the 10 sites you visited most in Google Chrome over the
   last 24 hours (Default profile, `chrome_history_file` in `[paths]`; `history_hours` and `top_sites_count` in
-  `[lock]`). The history is read from a copy, never kept and never written in the log.
+  `[lock]`). The history is read from a copy, never kept and never written in the log. The **Copy** button of a
+  row puts its site in the clipboard, for example to paste it into the list.
 - Concentrator adds its lines at the end of the hosts file, between two comment lines
   (`# >>> Concentrator: blocked sites (do not edit this block) >>>` and
   `# <<< Concentrator: end of blocked sites <<<`); your own lines and those of other programs stay as they

@@ -2,7 +2,7 @@
 
 Branch `lock-page`, from `main` (`9952bd6`); not pushed. Owner request (2026-12-09): a new module "Lock" /
 "Verrou" under Focus that blocks sites through the Windows hosts file, with an unlock question, 30 minutes of
-free time per sliding 3 hours and the 10 sites most visited in Chrome over the last 24 hours. Plan approved
+free time per sliding 3 hours (45 since the amendment below) and the 10 sites most visited in Chrome over the last 24 hours. Plan approved
 the same day: "je veux option A) : Demander l'UAC à chaque action. Pour le reste, suit tes recommandations."
 Decisions in ADR-048.
 
@@ -49,7 +49,7 @@ Decisions in ADR-048.
    blocked again (they are when Concentrator quits normally or another data file opens).
 4. **Hosts file path**: read from the registry (`DataBasePath` of the TCP/IP parameters) rather than an ini key,
    so that the helper never takes a path from its request.
-5. **A declined request at the end of the free time** is asked again every `lock.relock_retry_seconds` (60 s)
+5. **A declined request at the end of the free time** is asked again every `lock.relock_retry_seconds` (30 s)
    until accepted; the real end of the free time (late included) is what counts in the allowance.
 6. **Layout**: a 2x2 grid (state | hosts file, then list | most visited sites) instead of two columns, and
    "Read Chrome history" under the table, so that Tab follows the reading order.
@@ -105,17 +105,25 @@ the build commands.
 4. **Unlock...**: type a wrong sum: new numbers and an error; type the right one, accept the UAC request: the
    sites load again and the hosts file is byte for byte as before (compare with `hosts.concentrator.bak`).
 5. Lock, then **Free time**: the countdown starts at 30:00; **End free time** blocks again (one request) and the
-   free time line shows what is left. Start it again and let it end (or set `free_minutes = 1` in
+   free time line shows what is left (45 minutes at most). Start it again and let it end (or set `free_minutes = 1` in
    `concentrator.ini` to wait less): a UAC request appears by itself at the end; decline it once, it comes back a
-   minute later.
+   30 seconds later.
 6. During a free time, quit Concentrator: a UAC request blocks the sites before it closes.
 7. **Read Chrome history** with Chrome open: up to 10 sites with their visits; with Chrome never installed, the
-   message about the Default profile.
+   message about the Default profile. **Copy** on a row, then Ctrl+V in the list: the site is pasted; the line
+   under the table says it was copied.
 8. Language button: every text of the page and of the unlock dialog switches.
 9. Narrow the window to 800 pixels on the Lock page: nothing is cut.
 10. Run `dist\Concentrator\Concentrator.exe` (with its `hosts-helper` folder) and repeat step 2 once.
 11. If an antivirus other than Microsoft Defender is installed, check that it lets the helper change the hosts
     file (otherwise "Windows refused to change the hosts file").
+
+## Changes asked after the report
+
+1. `free_minutes` 45 instead of 30 and `relock_retry_seconds` 30 instead of 60 (`concentrator.ini`, `[lock]`).
+2. A **Copy** button on each row of the most visited sites: the site goes to the clipboard and the line under
+   the table says so (the site is not logged). Tab reaches the buttons after the table, before "Read Chrome
+   history".
 
 ## Open questions (default in parentheses)
 

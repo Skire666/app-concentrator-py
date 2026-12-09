@@ -704,7 +704,7 @@ updated, no TODO comments left without an issue reference.
 | Menu A / Focus page | TODO manager on the whole width |
 | Lock page | Sites blocked through the hosts file, free time, unlock question, most visited sites (ADR-048) |
 | Hosts helper | `ConcentratorHostsHelper.exe`, started with one UAC request for one change of the hosts file |
-| Free time | Sites unblocked for the time left of 30 min per sliding 3 h, blocked again at its end |
+| Free time | Sites unblocked for the time left of 45 min per sliding 3 h, blocked again at its end |
 | Clock page | Timer, favorites and special options (hourly chime) in a centered column (ADR-047) |
 | Menu B / Journal | Application log viewer with level filter |
 | Menu C / Settings | Editable user settings |

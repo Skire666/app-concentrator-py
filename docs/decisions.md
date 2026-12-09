@@ -1593,4 +1593,9 @@ superseded.
   taskbar); declining it at the end of the free time keeps the sites open until accepted. A connection already
   open in a browser (a video playing) may go on until the page is reloaded; Chrome watches the hosts file
   itself. Sub-domains (`m.youtube.com`) must be listed one by one. Changing the Windows clock can bypass the
-  free time allowance. The bundle grows by the helper (about 8 MB) and SQLite.
+  free time allowance. The bundle grows by the helper (12.3 MB once trimmed) and SQLite (1.9 MB).
+- Amendment (owner request, 2026-12-09, after the review report): `lock.free_minutes` is 45 instead of 30,
+  `lock.relock_retry_seconds` 30 instead of 60, and each row of the most visited sites has a **Copy** button
+  that puts its site in the clipboard (`ActionIdEnum.LOCK_COPY_SITE = 110`, through the `ClipboardPort` of the
+  journal; the site is not logged). The buttons sit in a fourth column of the table (index widgets), after the
+  table and before "Read Chrome history" in the Tab order.
