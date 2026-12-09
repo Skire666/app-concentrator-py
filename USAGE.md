@@ -309,8 +309,8 @@ large `HH:MM:SS` digits, a line under them, and three buttons that change with t
 ## Favorites
 
 The **Favorites** block, under the timer on the Clock page, shows one button per saved duration (15, 30
-and 45 minutes in a new data file), then **Add...**. The buttons wrap onto several lines when the window is
-narrow.
+and 45 minutes in a new data file), then **Add...**. The buttons wrap onto several lines when they do not
+fit on one row.
 
 - **One click starts the timer**: the favorite's duration becomes the timer duration (kept for the
   next starts too) and the countdown starts. The favorites stay clickable at all times: while a
@@ -414,8 +414,8 @@ The other sections act at once:
   while the timer rings on another page, and the Journal button shows the number of new errors.
 - **Focus** page: the TODO manager on the whole width (see "TODO lists").
 - **Clock** page: from top to bottom, the timer, the favorites and the special options, in a column centered
-  on the page (480 pixels wide, `clock_page_width_px` in `concentrator.ini`, `[ui]`; narrower when the
-  window is); the free height stays below them.
+  on the page (480 pixels wide, `clock_page_width_px` in `concentrator.ini`, `[ui]`; wider if the timer
+  needs it, for example with a larger `timer_font_size_px`); the free height stays below them.
 - **Journal** and **Settings** pages: see above.
 - **Status bar** (bottom, one line): the save state on the left, the language button on the right.
   The button shows the current language (`ENG` or `FRA`); click it to switch every text between

@@ -8,12 +8,6 @@ and versions follow [Semantic Versioning](https://semver.org/). The data file ha
 
 Data file schema version 2 (planned release 2.0.0).
 
-### Removed
-
-- The focus queue: the list under the timer, the star column of the task table, **Add to focus** and
-  **Remove from focus**, **Use for focus quick add** in the tab menu, the focus lines of the task history
-  and the `[focus]` section of `concentrator.ini`.
-
 ### Added
 
 - A **Clock** page (**Réveil** in French), second in the module bar: the timer, the favorites and the
@@ -29,6 +23,14 @@ Data file schema version 2 (planned release 2.0.0).
 - The task table columns go back to their default widths and order once.
 - The Focus page shows only the TODO manager, on the whole width; the timer, the favorites and the special
   options moved to the Clock page. `concentrator.ini` has no `zone1_ratio_percent` key any more.
+- The window can be narrowed down to 800 pixels instead of 1,000 (`min_window_width_px` in
+  `concentrator.ini`, `[ui]`).
+
+### Removed
+
+- The focus queue: the list under the timer, the star column of the task table, **Add to focus** and
+  **Remove from focus**, **Use for focus quick add** in the tab menu, the focus lines of the task history
+  and the `[focus]` section of `concentrator.ini`.
 
 ## [1.0.0] - 2026-11-12
 

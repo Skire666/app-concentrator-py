@@ -10,7 +10,8 @@ Decisions in ADR-047.
 | Commit | Content |
 |---|---|
 | `db24318` `feat(ui)!` | `ClockPage` (timer, favorites, special options in a centered column); `FocusPage` without zone 2 and its horizontal splitter; Clock button second in the module bar, highlighted while the timer rings on another page; `ShellPageEnum.CLOCK = 4`, `ActionIdEnum.SHELL_SHOW_CLOCK = 101`; `module-clock.svg`; "Cloc&k" / "Réve&il" and tooltips; `ui.clock_page_width_px` replaces `ui.zone1_ratio_percent`; `layout/focus_page/splitter` no longer used. |
-| docs commit | ADR-047, `AGENTS.md` (diagram, glossary), `USAGE.md`, `README.md`, `CHANGELOG.md` (Unreleased), this report. |
+| `1a3529d` `fix(ui)` | Code review fixes: the Clock column never narrower than its content, page order from `PAGE_ACTIONS`, minimum window width 800 pixels (owner). See `clock-page-code-review.md`. |
+| docs commits | ADR-047, `AGENTS.md` (diagram, glossary), `USAGE.md`, `README.md`, `CHANGELOG.md` (Unreleased), this report. |
 
 ## Decisions approved with the plan
 
@@ -39,7 +40,7 @@ ruff format    passed
 ruff check     passed
 basedpyright   passed
 furryp         passed
-pytest         passed (3,043 tests)
+pytest         passed (3,049 tests, after the code review)
 coverage gate  passed
 ```
 
@@ -48,7 +49,7 @@ coverage gate  passed
 | domain | 99.79 % | 80 % |
 | application | 99.43 % | 75 % |
 | presentation | 99.09 % | 70 % |
-| overall | 98.42 % | 70 % |
+| overall | 98.43 % | 70 % |
 
 `uv run python scripts/build.py`: build complete, 70.6 MB, self-check passed (it renders every module icon,
 the new clock icon included).
@@ -68,12 +69,14 @@ module bar, `clock_page_width_px` in the ini loader.
    dialog. With a layout saved by an earlier build, the task columns keep their saved widths: if the task
    column does not take the new width, **Reset layout** (Settings) gives the default widths.
 3. Clock page: timer, favorites and special options at the top, in a centered column; resize the window
-   down to its minimum width, the column stays whole and centered.
+   down to its minimum width (800 pixels), the column stays whole and centered. With 12 favorites (or a
+   larger `timer_font_size_px` in `concentrator.ini`), every favorite and every digit stays visible.
 4. Start a 10-second timer, go to the Focus page: when it rings, the Clock button is highlighted; open
    the Clock page, **OK** stops the alarm and the highlight goes. Same from the Journal page.
 5. Switch the language with the status bar button on each page: the Clock button text and tooltip change at
    once.
-6. Run `dist/Concentrator/Concentrator.exe` with the shipped `concentrator.ini`.
+6. Narrow the window to 800 pixels on the Focus, Journal and Settings pages: nothing is cut.
+7. Run `dist/Concentrator/Concentrator.exe` with the shipped `concentrator.ini`.
 
 ## Open questions (default in parentheses)
 

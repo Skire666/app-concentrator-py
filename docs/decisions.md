@@ -1485,8 +1485,10 @@ superseded.
   2. **The Focus page is the TODO manager alone**, on the whole width: no horizontal splitter, no zone 2.
      Ctrl+N works anywhere on the page.
   3. **Width of the column**: `ui.clock_page_width_px` (480 by default, 320 to 10,000), carried by
-     `TimerLayout.page_width_px`; the column narrows with the page. At full page width the three timer
-     buttons would stretch over about 1,300 pixels.
+     `TimerLayout.page_width_px`. The column prefers that width, never takes more, narrows with the page,
+     and never gets narrower than its content needs (code review: a larger `timer_font_size_px` or a smaller
+     width would otherwise cut the digits and the lower rows of favorites). At full page width the three
+     timer buttons would stretch over about 1,300 pixels.
   4. **Ringing**: the Clock button, no longer the Focus button, is highlighted while the timer rings and
      another page is shown (Focus included). Concentrator does not switch to the Clock page by itself: a
      switch could interrupt typing, and the Settings page may refuse to be left (ADR-040).
@@ -1496,11 +1498,14 @@ superseded.
      page (`tests/architecture/test_mnemonics.py`). New icon `assets/icons/module-clock.svg` (an alarm
      clock, in the style of the three others), rendered by the build self-check like them.
   6. **Numbers**: `ShellPageEnum.CLOCK = 4` and `ActionIdEnum.SHELL_SHOW_CLOCK = 101` (89 is the last action
-     in use, 90 to 100 are retired by ADR-046). The order of the bar and of the stacked pages comes from
-     `PAGE_ACTIONS`, not from the values.
+     in use, 90 to 100 are retired by ADR-046). The module bar, the stacked pages and the snapshot index
+     all follow `PAGE_ACTIONS` of the shell presenter, not the values.
   7. **Removed**: `ui.zone1_ratio_percent` (an ini that still has it stops the start, like any unknown key;
      an ini of release 1.0.0 is already refused since ADR-046) and the layout key `layout/focus_page/splitter`,
      which stays unread in `ui-state.ini` until "Reset layout" removes `layout/*`.
+  8. **Minimum window width 800 pixels** (owner decision, 2026-12-09), instead of 1,000: the pages get at
+     least 700 pixels, and each one fits (measured with the Windows fonts and both catalogs: Focus 282,
+     Clock 324, Journal 466, Settings 216).
 - Alternatives: keep zone 2 collapsible inside the Focus page (the owner asked for a separate module); a
   full-width Clock page (stretched buttons); switch to the Clock page when the timer rings (see item 4);
   the names "Timer" / "Minuteur", already used by the dialogs (the owner kept Clock / Réveil).

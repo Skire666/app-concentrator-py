@@ -485,7 +485,7 @@ Long asynchronous actions use `begin(action) -> ActionToken` and `token.finish()
 
 | Tier | Folder | Does | Never does |
 |---|---|---|---|
-| Window | `ui/windows/` | `MainWindow`, pages (`FocusPage`, `JournalPage`, `SettingsPage`) and dialogs: build layout from panels, connect panel signals to presenter methods, register panels with `RenderCoordinator`, restore layout once before `show()` and export it on close through `LayoutStateKeeper` (base64 Qt blobs; decoding or restore failure: ini defaults + WARNING) | Branching logic, formatting, service calls, reading `QSettings` |
+| Window | `ui/windows/` | `MainWindow`, pages (`FocusPage`, `ClockPage`, `JournalPage`, `SettingsPage`) and dialogs: build layout from panels, connect panel signals to presenter methods, register panels with `RenderCoordinator`, restore layout once before `show()` and export it on close through `LayoutStateKeeper` (base64 Qt blobs; decoding or restore failure: ini defaults + WARNING) | Branching logic, formatting, service calls, reading `QSettings` |
 | Panel | `ui/panels/` | Composes widgets, exposes intent signals (`*_requested`), `render_snapshot(snapshot)` | Talks to other panels directly, decides enabled states |
 | Widget | `ui/widgets/` | Small reusable control (`DurationDisplayWidget`, `SnapshotButton`, `FieldErrorLabel`, `SnapshotTableModel`) | Knows any feature |
 
