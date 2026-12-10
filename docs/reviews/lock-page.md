@@ -2,7 +2,7 @@
 
 Branch `lock-page`, from `main` (`9952bd6`); not pushed. Owner request (2026-12-09): a new module "Lock" /
 "Verrou" under Focus that blocks sites through the Windows hosts file, with an unlock question, 30 minutes of
-free time per sliding 3 hours (45 since the amendment below) and the 10 sites most visited in Chrome over the last 24 hours. Plan approved
+free time per sliding 3 hours and the 10 sites most visited in Chrome over the last 24 hours. Plan approved
 the same day: "je veux option A) : Demander l'UAC à chaque action. Pour le reste, suit tes recommandations."
 Decisions in ADR-048.
 
@@ -105,7 +105,7 @@ the build commands.
 4. **Unlock...**: type a wrong sum: new numbers and an error; type the right one, accept the UAC request: the
    sites load again and the hosts file is byte for byte as before (compare with `hosts.concentrator.bak`).
 5. Lock, then **Free time**: the countdown starts at 30:00; **End free time** blocks again (one request) and the
-   free time line shows what is left (45 minutes at most). Start it again and let it end (or set `free_minutes = 1` in
+   free time line shows what is left (30 minutes at most). Start it again and let it end (or set `free_minutes = 1` in
    `concentrator.ini` to wait less): a UAC request appears by itself at the end; decline it once, it comes back a
    30 seconds later.
 6. During a free time, quit Concentrator: a UAC request blocks the sites before it closes.
@@ -120,7 +120,7 @@ the build commands.
 
 ## Changes asked after the report
 
-1. `free_minutes` 45 instead of 30 and `relock_retry_seconds` 30 instead of 60 (`concentrator.ini`, `[lock]`).
+1. `relock_retry_seconds` 30 instead of 60 (`concentrator.ini`, `[lock]`).
 2. A **Copy** button on each row of the most visited sites: the site goes to the clipboard and the line under
    the table says so (the site is not logged). Tab reaches the buttons after the table, before "Read Chrome
    history".

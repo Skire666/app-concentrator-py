@@ -3,10 +3,6 @@
 A local, single-window desktop application for Windows 11 that helps you focus: a countdown timer with
 alarms, one-click timer favorites, an hourly chime and a full TODO list manager. Everything stays on your computer, in one readable TOML file you choose.
 
-![Focus page: the TODO lists on the whole width](docs/images/focus-page.png)
-
-![Clock page: timer, favorites and hourly chime](docs/images/clock-page.png)
-
 ## Features
 
 - **Timer**: countdown with an MP3 alarm (built-in sounds or your own file), volume, repetitions, snooze,
@@ -16,17 +12,13 @@ alarms, one-click timer favorites, an hourly chime and a full TODO list manager.
 - **TODO lists** as tabs, with priorities; tasks with due dates and times, repetition (daily, weekly,
   monthly, yearly), history, filters, accent-insensitive search, bulk actions, and clickable folder paths
   and web addresses.
-- **Lock** page: blocks the sites of a list through the Windows hosts file, with an unlock question, 45 minutes
+- **Lock** page: blocks the sites of a list through the Windows hosts file, with an unlock question, 30 minutes
   of free time per 3 hours and the sites most visited in Chrome.
 - **Focus** page for the TODO lists, **Lock** page and **Clock** page for the timer, favorites and chime; **Journal** page
   showing the application log live; **Settings** page; English and French, switched live.
 - **Safe storage**: atomic saves, a backup of the previous version, daily copies, recovery after a crash
   or a damaged file, detection of outside edits.
 - Full keyboard use (Alt letters, reading-order Tab, shortcuts) and names for screen readers.
-
-| Journal | Settings |
-|---|---|
-| ![Journal page](docs/images/journal-page.png) | ![Settings page](docs/images/settings-page.png) |
 
 ## Requirements
 

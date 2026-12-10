@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from concentrator.application.storage.storage_events import UserDataReplacedEvent
 from concentrator.domain.common.error_code_enum import ErrorCodeEnum
 from concentrator.domain.site_lock.site_usage import UrlVisits
@@ -9,16 +8,26 @@ from concentrator.presentation.common.action_id_enum import ActionIdEnum
 from concentrator.presentation.common.row_tone_enum import RowToneEnum
 from concentrator.presentation.shell.shell_page_enum import ShellPageEnum
 from concentrator.presentation.site_lock.lock_snapshots import LockStatusSnapshot
+
 from tests.fakes.fake_site_lock import FakeBrowserHistory
 from tests.fakes.lock_ui_stack import LockUiStack
 from tests.fakes.storage_stack import StorageStack
 
 
 class Setup:
-    def __init__(self, *, blocked: tuple[str, ...] | None = None, history: FakeBrowserHistory | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        blocked: tuple[str, ...] | None = None,
+        history: FakeBrowserHistory | None = None,
+    ) -> None:
         self.stack = StorageStack()
         self.ui = LockUiStack(
-            self.stack.translator, self.stack.gate, self.stack.renderer, blocked=blocked, history=history
+            self.stack.translator,
+            self.stack.gate,
+            self.stack.renderer,
+            blocked=blocked,
+            history=history,
         )
         self.backend = self.ui.backend
         self.ui.status.on_page_changed(ShellPageEnum.LOCK)
@@ -45,9 +54,16 @@ def test_an_unblocked_page_lets_the_user_lock() -> None:
     status = setup.status()
 
     assert status.state == "en:lock.state.unlocked"
-    assert status.quota == "en:lock.quota.available(left=45,allowance=45,window=3)"
-    assert (status.lock.enabled, status.unlock.enabled, status.free.enabled) == (True, False, False)
-    assert status.free.tooltip == "en:action.lock_free_start.tooltip(allowance=45,window=3)"
+    assert status.quota == "en:lock.quota.available(left=30,allowance=30,window=3)"
+    assert (status.lock.enabled, status.unlock.enabled, status.free.enabled) == (
+        True,
+        False,
+        False,
+    )
+    assert (
+        status.free.tooltip
+        == "en:action.lock_free_start.tooltip(allowance=30,window=3)"
+    )
     assert not setup.ui.sites.build_snapshot().read_only
 
 
@@ -66,8 +82,16 @@ def test_lock_stores_the_typed_list_and_shows_it_read_only_once_blocked() -> Non
     sites = setup.ui.sites.build_snapshot()
     assert status.state == "en:lock.state.locked"
     assert status.message == "en:lock.message.locked"
-    assert (status.lock.enabled, status.unlock.enabled, status.free.enabled) == (False, True, True)
-    assert (sites.text, sites.read_only, sites.hint) == ("www.youtube.com\nreddit.com", True, "en:lock.sites.read_only")
+    assert (status.lock.enabled, status.unlock.enabled, status.free.enabled) == (
+        False,
+        True,
+        True,
+    )
+    assert (sites.text, sites.read_only, sites.hint) == (
+        "www.youtube.com\nreddit.com",
+        True,
+        "en:lock.sites.read_only",
+    )
 
 
 def test_problems_of_the_list_are_shown_with_their_line() -> None:
@@ -102,7 +126,10 @@ def test_a_declined_request_is_shown_as_an_error() -> None:
     setup.backend.worker.run_all()
 
     status = setup.status()
-    assert (status.message, status.message_tone) == ("en:error.lock_elevation_cancelled", RowToneEnum.ERROR)
+    assert (status.message, status.message_tone) == (
+        "en:error.lock_elevation_cancelled",
+        RowToneEnum.ERROR,
+    )
 
 
 def test_a_dns_warning_is_shown_as_a_warning() -> None:
@@ -177,7 +204,7 @@ def test_free_time_over_and_a_declined_relock_say_when_it_is_asked_again() -> No
     setup.click(ActionIdEnum.LOCK_FREE_START)
     setup.backend.worker.run_all()
     setup.backend.hosts.refusals.append(ErrorCodeEnum.LOCK_ELEVATION_CANCELLED)
-    setup.backend.clock.advance(seconds=45 * 60)
+    setup.backend.clock.advance(seconds=30 * 60)
     setup.backend.engine.tick()
     setup.backend.worker.run_all()
 
@@ -192,7 +219,7 @@ def test_a_refused_click_is_shown_until_the_state_changes() -> None:
     setup = Setup(blocked=("a.com",))
     setup.backend.engine.start_free_time()
     setup.backend.worker.run_all()
-    setup.backend.clock.advance(seconds=45 * 60)
+    setup.backend.clock.advance(seconds=30 * 60)
     setup.backend.engine.tick()
     setup.backend.worker.run_all()
 
@@ -204,7 +231,9 @@ def test_a_refused_click_is_shown_until_the_state_changes() -> None:
 
 def test_hosts_block_shows_unknown_then_the_file() -> None:
     stack = StorageStack()
-    ui = LockUiStack(stack.translator, stack.gate, stack.renderer, blocked=("a.com", "www.a.com"))
+    ui = LockUiStack(
+        stack.translator, stack.gate, stack.renderer, blocked=("a.com", "www.a.com")
+    )
 
     before = ui.hosts.build_snapshot()
     ui.backend.ready()
@@ -231,21 +260,32 @@ def test_top_sites_are_read_on_click() -> None:
     setup.backend.worker.run_all()
     read = top.build_snapshot()
 
-    assert (first.caption, first.table.rows, first.title) == ("en:lock.top.empty", (), "en:lock.top.title(hours=24)")
+    assert (first.caption, first.table.rows, first.title) == (
+        "en:lock.top.empty",
+        (),
+        "en:lock.top.title(hours=24)",
+    )
     assert (reading.caption, reading.read.enabled) == ("en:lock.top.reading", False)
     assert [row.cells for row in read.table.rows] == [("1", "youtube.com", "4", "")]
-    assert [button.tooltip for button in read.copy_buttons] == ["en:action.lock_copy_site.tooltip(site=youtube.com)"]
+    assert [button.tooltip for button in read.copy_buttons] == [
+        "en:action.lock_copy_site.tooltip(site=youtube.com)"
+    ]
     assert read.caption.startswith("en:lock.top.read_at(time=")
 
 
 def test_a_failed_reading_is_shown_as_an_error() -> None:
-    setup = Setup(history=FakeBrowserHistory(failure=ErrorCodeEnum.LOCK_HISTORY_FORMAT_UNKNOWN))
+    setup = Setup(
+        history=FakeBrowserHistory(failure=ErrorCodeEnum.LOCK_HISTORY_FORMAT_UNKNOWN)
+    )
 
     setup.ui.top_sites.on_action_requested(int(ActionIdEnum.LOCK_READ_HISTORY))
     setup.backend.worker.run_all()
 
     snapshot = setup.ui.top_sites.build_snapshot()
-    assert (snapshot.caption, snapshot.caption_tone) == ("en:error.lock_history_format_unknown", RowToneEnum.ERROR)
+    assert (snapshot.caption, snapshot.caption_tone) == (
+        "en:error.lock_history_format_unknown",
+        RowToneEnum.ERROR,
+    )
 
 
 def test_the_page_refreshes_when_shown_and_ticks_only_while_visible() -> None:
@@ -263,7 +303,9 @@ def test_the_page_refreshes_when_shown_and_ticks_only_while_visible() -> None:
     assert setup.stack.scheduler.pending_count >= hidden
 
 
-@pytest.mark.parametrize("action", [ActionIdEnum.LOCK_READ_HISTORY, ActionIdEnum.TIMER_START])
+@pytest.mark.parametrize(
+    "action", [ActionIdEnum.LOCK_READ_HISTORY, ActionIdEnum.TIMER_START]
+)
 def test_unhandled_actions_are_ignored(action: ActionIdEnum) -> None:
     setup = Setup()
 
@@ -285,7 +327,10 @@ def test_another_data_file_shows_its_own_list() -> None:
 
 def test_copy_puts_the_site_of_the_row_in_the_clipboard() -> None:
     history = FakeBrowserHistory(
-        (UrlVisits(url="https://www.youtube.com/", visits=4), UrlVisits(url="https://reddit.com/", visits=2))
+        (
+            UrlVisits(url="https://www.youtube.com/", visits=4),
+            UrlVisits(url="https://reddit.com/", visits=2),
+        )
     )
     setup = Setup(history=history)
     top = setup.ui.top_sites
@@ -302,8 +347,12 @@ def test_copy_puts_the_site_of_the_row_in_the_clipboard() -> None:
     assert all(button.enabled for button in top.build_snapshot().copy_buttons)
 
 
-def test_copy_of_a_site_not_listed_is_ignored_and_a_new_reading_clears_the_copy() -> None:
-    setup = Setup(history=FakeBrowserHistory((UrlVisits(url="https://a.com/", visits=1),)))
+def test_copy_of_a_site_not_listed_is_ignored_and_a_new_reading_clears_the_copy() -> (
+    None
+):
+    setup = Setup(
+        history=FakeBrowserHistory((UrlVisits(url="https://a.com/", visits=1),))
+    )
     top = setup.ui.top_sites
     top.on_action_requested(int(ActionIdEnum.LOCK_READ_HISTORY))
     setup.backend.worker.run_all()

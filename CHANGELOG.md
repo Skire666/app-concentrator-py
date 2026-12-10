@@ -12,7 +12,7 @@ Data file schema version 2 (planned release 2.0.0).
 
 - A **Lock** page (**Verrou** in French), second in the module bar: blocks the sites of a list through the
   Windows hosts file (each site with and without `www.`, IPv4 and IPv6), unlocks after a small sum to type,
-  gives 45 minutes of free time per 3 hours, and lists the 10 sites most visited in Chrome over the last 24
+  gives 30 minutes of free time per 3 hours, and lists the 10 sites most visited in Chrome over the last 24
   hours, each with a **Copy** button. Each change of the hosts file asks Windows for administrator rights through a small helper,
   `hosts-helper\ConcentratorHostsHelper.exe`; Concentrator itself never runs elevated. The data file gains a
   `[site_lock]` section; `concentrator.ini` gains a `[lock]` section and `lock_exchange_dir` and
