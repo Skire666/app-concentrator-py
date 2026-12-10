@@ -126,9 +126,7 @@ def make_todo_section(**changes: object) -> TodoSection:
 
 
 def make_settings_section(**changes: LogLevelEnum | bool) -> SettingsSection:
-    section = SettingsSection(
-        default_log_level=LogLevelEnum.INFO, default_notify_when_inactive=True
-    )
+    section = SettingsSection(default_log_level=LogLevelEnum.INFO, default_notify_when_inactive=True)
     return replace(section, **changes)
 
 
@@ -191,8 +189,5 @@ def make_app_config(
         settings=make_settings_section(),
         links=LinksSection(url_schemes=("http", "https"), max_links_in_menu=10),
         lock=lock or make_lock_section(),
-        i18n=I18nSection(
-            default_language=LanguageEnum.ENGLISH,
-            fallback_language=LanguageEnum.ENGLISH,
-        ),
+        i18n=I18nSection(default_language=LanguageEnum.ENGLISH, fallback_language=LanguageEnum.ENGLISH),
     )

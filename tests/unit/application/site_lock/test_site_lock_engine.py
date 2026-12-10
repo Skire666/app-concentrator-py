@@ -2,14 +2,12 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from concentrator.application.site_lock.site_lock_operation_enum import (
-    SiteLockOperationEnum,
-)
+
+from concentrator.application.site_lock.site_lock_operation_enum import SiteLockOperationEnum
 from concentrator.application.storage.storage_events import UserDataReplacedEvent
 from concentrator.domain.common.error_code_enum import ErrorCodeEnum
 from concentrator.domain.site_lock.free_period import FreePeriod
 from concentrator.domain.site_lock.site_lock_state_enum import SiteLockStateEnum
-
 from tests.fakes.site_lock_stack import SiteLockStack
 
 YOUTUBE = ("youtube.com", "www.youtube.com")
@@ -58,36 +56,19 @@ def test_an_unreadable_hosts_file_leaves_the_state_unknown_but_lockable() -> Non
 def test_lock_stores_the_list_then_blocks_both_forms_of_each_site() -> None:
     stack = SiteLockStack().ready()
 
-    result = stack.engine.lock(
-        ["https://www.YouTube.com/watch", "reddit.com", "youtube.com", "reddit.com"]
-    )
+    result = stack.engine.lock(["https://www.YouTube.com/watch", "reddit.com", "youtube.com", "reddit.com"])
 
     assert result.error_codes == (ErrorCodeEnum.LOCK_SITE_DUPLICATE,)
     assert stack.engine.view().busy
-    assert stack.site_lock().sites.lines == (
-        "www.youtube.com",
-        "reddit.com",
-        "youtube.com",
-    )
+    assert stack.site_lock().sites.lines == ("www.youtube.com", "reddit.com", "youtube.com")
     stack.worker.run_all()
     view = stack.engine.view()
-    assert (view.state, view.busy, view.operation) == (
-        SiteLockStateEnum.LOCKED,
-        False,
-        SiteLockOperationEnum.LOCK,
-    )
-    assert stack.hosts.blocked == (
-        "www.youtube.com",
-        "youtube.com",
-        "reddit.com",
-        "www.reddit.com",
-    )
+    assert (view.state, view.busy, view.operation) == (SiteLockStateEnum.LOCKED, False, SiteLockOperationEnum.LOCK)
+    assert stack.hosts.blocked == ("www.youtube.com", "youtube.com", "reddit.com", "www.reddit.com")
     assert len(stack.lock_events) == 1
 
 
-def test_lock_refuses_an_invalid_or_empty_list_without_touching_the_hosts_file() -> (
-    None
-):
+def test_lock_refuses_an_invalid_or_empty_list_without_touching_the_hosts_file() -> None:
     stack = SiteLockStack().ready()
 
     invalid = stack.engine.lock(["youtube.com", "*.reddit.com"])
@@ -104,23 +85,13 @@ def test_actions_are_refused_while_busy_or_in_the_wrong_state() -> None:
     stack = SiteLockStack().ready()
     stack.engine.lock(["a.com"])
 
-    assert stack.engine.lock(["a.com"]).error_codes == (
-        ErrorCodeEnum.LOCK_STATE_INVALID,
-    )
+    assert stack.engine.lock(["a.com"]).error_codes == (ErrorCodeEnum.LOCK_STATE_INVALID,)
     assert stack.engine.refresh().is_skipped
     stack.worker.run_all()
-    assert stack.engine.lock(["a.com"]).error_codes == (
-        ErrorCodeEnum.LOCK_STATE_INVALID,
-    )
-    assert stack.engine.end_free_time().error_codes == (
-        ErrorCodeEnum.LOCK_STATE_INVALID,
-    )
-    assert SiteLockStack().ready().engine.unlock().error_codes == (
-        ErrorCodeEnum.LOCK_STATE_INVALID,
-    )
-    assert SiteLockStack().ready().engine.start_free_time().error_codes == (
-        ErrorCodeEnum.LOCK_STATE_INVALID,
-    )
+    assert stack.engine.lock(["a.com"]).error_codes == (ErrorCodeEnum.LOCK_STATE_INVALID,)
+    assert stack.engine.end_free_time().error_codes == (ErrorCodeEnum.LOCK_STATE_INVALID,)
+    assert SiteLockStack().ready().engine.unlock().error_codes == (ErrorCodeEnum.LOCK_STATE_INVALID,)
+    assert SiteLockStack().ready().engine.start_free_time().error_codes == (ErrorCodeEnum.LOCK_STATE_INVALID,)
 
 
 def test_a_declined_administrator_request_changes_nothing() -> None:
@@ -167,9 +138,7 @@ def test_free_time_lasts_what_is_left_and_ends_by_itself() -> None:
     stack.worker.run_all()
     assert stack.engine.view().state is SiteLockStateEnum.LOCKED
     assert stack.hosts.blocked == YOUTUBE
-    assert stack.site_lock().free_time.periods[0].ended_at == start + timedelta(
-        minutes=30, seconds=1
-    )
+    assert stack.site_lock().free_time.periods[0].ended_at == start + timedelta(minutes=30, seconds=1)
 
 
 def test_ending_the_free_time_early_keeps_the_rest_of_the_allowance() -> None:
@@ -232,9 +201,7 @@ def test_unlock_during_the_free_time_ends_it() -> None:
     assert period.ended_at - period.started_at == timedelta(seconds=120)
 
 
-def test_reading_the_file_during_the_free_time_keeps_it_unless_the_block_is_back() -> (
-    None
-):
+def test_reading_the_file_during_the_free_time_keeps_it_unless_the_block_is_back() -> None:
     stack = _free()
 
     stack.engine.refresh()
@@ -291,3 +258,21 @@ def test_warnings_of_a_change_are_kept_as_its_outcome(warning: ErrorCodeEnum) ->
     view = stack.engine.view()
     assert view.state is SiteLockStateEnum.LOCKED
     assert view.outcome.error_codes == (warning,)
+
+
+def test_free_time_comes_back_three_hours_after_it_was_used() -> None:
+    stack = _free()
+    start = stack.clock.now_utc()
+    stack.clock.advance(seconds=12 * 60)
+    stack.engine.end_free_time()
+    stack.worker.run_all()
+
+    stack.clock.advance(seconds=3 * 3600 - 12 * 60)
+    three_hours_after_start = stack.queries.remaining_seconds(stack.clock.now_utc())
+    stack.clock.advance(seconds=12 * 60)
+    stack.engine.start_free_time()
+    stack.worker.run_all()
+
+    assert three_hours_after_start == 18 * 60
+    assert stack.engine.view().free_until == start + timedelta(hours=3, minutes=12, seconds=30 * 60)
+    assert [period.started_at for period in stack.site_lock().free_time] == [stack.clock.now_utc()]
