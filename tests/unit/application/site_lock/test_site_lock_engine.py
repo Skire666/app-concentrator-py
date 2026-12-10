@@ -260,19 +260,19 @@ def test_warnings_of_a_change_are_kept_as_its_outcome(warning: ErrorCodeEnum) ->
     assert view.outcome.error_codes == (warning,)
 
 
-def test_free_time_comes_back_three_hours_after_it_was_used() -> None:
+def test_the_whole_free_time_comes_back_three_hours_after_the_first_one() -> None:
     stack = _free()
     start = stack.clock.now_utc()
     stack.clock.advance(seconds=12 * 60)
     stack.engine.end_free_time()
     stack.worker.run_all()
 
-    stack.clock.advance(seconds=3 * 3600 - 12 * 60)
-    three_hours_after_start = stack.queries.remaining_seconds(stack.clock.now_utc())
-    stack.clock.advance(seconds=12 * 60)
+    stack.clock.advance(seconds=3 * 3600 - 12 * 60 - 1)
+    last_second_of_the_cycle = stack.queries.remaining_seconds(stack.clock.now_utc())
+    stack.clock.advance(seconds=1)
     stack.engine.start_free_time()
     stack.worker.run_all()
 
-    assert three_hours_after_start == 18 * 60
-    assert stack.engine.view().free_until == start + timedelta(hours=3, minutes=12, seconds=30 * 60)
-    assert [period.started_at for period in stack.site_lock().free_time] == [stack.clock.now_utc()]
+    assert last_second_of_the_cycle == 18 * 60
+    assert stack.engine.view().free_until == start + timedelta(hours=3, minutes=30)
+    assert [period.started_at for period in stack.site_lock().free_time] == [start + timedelta(hours=3)]

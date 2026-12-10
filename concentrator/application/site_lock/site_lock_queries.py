@@ -60,6 +60,17 @@ class SiteLockQueries:
         """
         return self.free_time().remaining_seconds(now, self.quota)
 
+    def cycle_ends_at(self, now: datetime) -> datetime | None:
+        """Return when the cycle of free time running now ends, and the whole allowance is back.
+
+        Args:
+            now: Current instant.
+
+        Returns:
+            ``None`` when no cycle runs.
+        """
+        return self.free_time().cycle_ends_at(now, self.quota)
+
     def next_available_at(self, now: datetime) -> datetime | None:
         """Return when a free period can start again.
 

@@ -595,6 +595,7 @@
   "lock.state.free_over": "Free time over: the sites are about to be blocked again.",
   "lock.state.waiting": "Waiting for the administrator request...",
   "lock.quota.available": "Free time available: {left} min of {allowance} min per {window} h.",
+  "lock.quota.cycle": "Free time available: {left} min of {allowance} min; all {allowance} min back at {time}.",
   "lock.quota.exhausted": "No free time left before {time}.",
   "lock.message.locked": "Sites blocked. Reload the tabs already open in the browser.",
   "lock.message.unlocked": "Sites unblocked: the hosts file is back as it was.",

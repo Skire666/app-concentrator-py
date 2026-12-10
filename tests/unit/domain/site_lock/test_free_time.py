@@ -19,14 +19,39 @@ def test_empty_ledger_leaves_the_whole_allowance() -> None:
     assert ledger.remaining_seconds(NOW, QUOTA) == 1800
     assert ledger.can_start(NOW, QUOTA)
     assert ledger.next_available_at(NOW, QUOTA) is None
+    assert ledger.cycle_ends_at(NOW, QUOTA) is None
     assert len(ledger) == 0
 
 
-def test_only_the_part_inside_the_sliding_window_counts() -> None:
-    ledger = FreeTimeLedger((_period(190, 20), _period(60, 5)))
+def test_every_period_of_the_running_cycle_counts_whole() -> None:
+    ledger = FreeTimeLedger((_period(170, 20), _period(60, 5)))
 
-    assert ledger.used_seconds(NOW, QUOTA) == (10 + 5) * 60
-    assert ledger.remaining_seconds(NOW, QUOTA) == 15 * 60
+    assert ledger.used_seconds(NOW, QUOTA) == 25 * 60
+    assert ledger.remaining_seconds(NOW, QUOTA) == 5 * 60
+    assert ledger.cycle_ends_at(NOW, QUOTA) == NOW + timedelta(minutes=10)
+
+
+def test_the_whole_allowance_is_back_at_once_when_the_cycle_is_over() -> None:
+    ledger = FreeTimeLedger((_period(179, 30),))
+    cycle_end = NOW + timedelta(minutes=1)
+
+    assert ledger.remaining_seconds(NOW, QUOTA) == 0
+    assert ledger.remaining_seconds(cycle_end - timedelta(seconds=1), QUOTA) == 0
+    assert ledger.remaining_seconds(cycle_end, QUOTA) == 1800
+    assert ledger.cycle_ends_at(cycle_end, QUOTA) is None
+
+
+def test_a_period_started_after_the_cycle_starts_a_new_one() -> None:
+    ledger = FreeTimeLedger((_period(300, 30), _period(100, 10)))
+
+    assert ledger.used_seconds(NOW, QUOTA) == 10 * 60
+    assert ledger.cycle_ends_at(NOW, QUOTA) == NOW + timedelta(minutes=80)
+
+
+def test_a_running_period_counts_up_to_now() -> None:
+    ledger = FreeTimeLedger((FreePeriod(started_at=NOW - timedelta(minutes=10), ended_at=NOW + timedelta(minutes=20)),))
+
+    assert ledger.used_seconds(NOW, QUOTA) == 10 * 60
 
 
 def test_remaining_never_goes_below_zero() -> None:
@@ -45,32 +70,19 @@ def test_less_than_the_minimum_left_cannot_start() -> None:
     assert not ledger.can_start(NOW, QUOTA)
 
 
-def test_next_available_at_is_when_the_oldest_minutes_leave_the_window() -> None:
-    ledger = FreeTimeLedger((_period(170, 30),))
+def test_next_available_at_is_the_end_of_the_cycle() -> None:
+    ledger = FreeTimeLedger((_period(100, 30),))
 
     available = ledger.next_available_at(NOW, QUOTA)
 
-    assert available == NOW + timedelta(minutes=11)
+    assert available == NOW + timedelta(minutes=80)
     assert available is not None
     assert ledger.can_start(available, QUOTA)
     assert not ledger.can_start(available - timedelta(seconds=1), QUOTA)
 
 
-def test_next_available_at_waits_for_a_running_period_to_end() -> None:
-    ledger = FreeTimeLedger((FreePeriod(started_at=NOW - timedelta(minutes=30), ended_at=NOW + timedelta(minutes=5)),))
-
-    available = ledger.next_available_at(NOW, QUOTA)
-
-    assert available is not None
-    assert available > NOW + timedelta(minutes=5)
-    assert ledger.can_start(available, QUOTA)
-
-
-def test_next_available_at_starts_at_the_end_of_a_period_when_it_is_enough() -> None:
-    quota = FreeTimeQuota(allowance_seconds=1800, window_seconds=10_800, minimum_seconds=60)
-    ledger = FreeTimeLedger((FreePeriod(started_at=NOW - timedelta(minutes=1), ended_at=NOW + timedelta(minutes=5)),))
-
-    assert ledger.next_available_at(NOW, quota) is None
+def test_next_available_at_is_none_while_enough_is_left() -> None:
+    assert FreeTimeLedger((_period(100, 10),)).next_available_at(NOW, QUOTA) is None
 
 
 def test_with_last_end_moves_the_end_of_the_last_period_only() -> None:
@@ -89,14 +101,15 @@ def test_with_end_never_ends_before_the_start() -> None:
     assert period.with_end(NOW - timedelta(hours=1)).ended_at == period.started_at
 
 
-def test_with_period_appends_and_pruned_forgets_old_periods() -> None:
-    old, recent = _period(300, 10), _period(100, 10)
+def test_pruned_keeps_the_running_cycle_only() -> None:
+    old, first, second = _period(400, 10), _period(150, 10), _period(30, 5)
 
-    ledger = FreeTimeLedger((old,)).with_period(recent)
+    ledger = FreeTimeLedger((old, first)).with_period(second)
 
-    assert ledger.periods == (old, recent)
-    assert ledger.pruned(NOW, QUOTA).periods == (recent,)
-    assert list(ledger) == [old, recent]
+    assert ledger.periods == (old, first, second)
+    assert ledger.pruned(NOW, QUOTA).periods == (first, second)
+    assert ledger.pruned(NOW + timedelta(minutes=30), QUOTA).periods == ()
+    assert list(ledger) == [old, first, second]
 
 
 def test_quota_window_is_a_timedelta() -> None:

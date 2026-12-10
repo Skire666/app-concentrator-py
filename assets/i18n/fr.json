@@ -595,6 +595,7 @@
   "lock.state.free_over": "Temps libre terminé : les sites vont être bloqués à nouveau.",
   "lock.state.waiting": "En attente de la demande d'administrateur...",
   "lock.quota.available": "Temps libre disponible : {left} min sur {allowance} min par {window} h.",
+  "lock.quota.cycle": "Temps libre disponible : {left} min sur {allowance} min ; les {allowance} min reviennent à {time}.",
   "lock.quota.exhausted": "Plus de temps libre avant {time}.",
   "lock.message.locked": "Sites bloqués. Rechargez les onglets déjà ouverts dans le navigateur.",
   "lock.message.unlocked": "Sites débloqués : le fichier hosts est revenu à son état d'origine.",

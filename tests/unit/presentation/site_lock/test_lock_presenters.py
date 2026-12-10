@@ -169,7 +169,7 @@ def test_free_time_shows_its_countdown_and_the_end_button() -> None:
     assert status.free.action is ActionIdEnum.LOCK_FREE_END
     assert status.free.enabled
     assert status.message.startswith("en:lock.message.free(time=")
-    assert status.quota == "en:lock.quota.available(left=28,allowance=30,window=3)"
+    assert status.quota.startswith("en:lock.quota.cycle(left=28,allowance=30,time=")
 
 
 def test_free_time_over_and_a_declined_relock_say_when_it_is_asked_again() -> None:

@@ -81,18 +81,20 @@ class LockTexts:
             now: Current instant.
 
         Returns:
-            What is left of the allowance, or when free time comes back.
+            What is left of the allowance and when it is all back, or when free time comes back.
         """
         quota = self._queries.quota
         available_at = self._queries.next_available_at(now)
         if available_at is not None:
             return self._translator.tr("lock.quota.exhausted", time=self._formatter.time(available_at))
-        return self._translator.tr(
-            "lock.quota.available",
-            left=self._queries.remaining_seconds(now) // SECONDS_PER_MINUTE,
-            allowance=quota.allowance_seconds // SECONDS_PER_MINUTE,
-            window=quota.window_seconds // SECONDS_PER_HOUR,
-        )
+        left = self._queries.remaining_seconds(now) // SECONDS_PER_MINUTE
+        allowance = quota.allowance_seconds // SECONDS_PER_MINUTE
+        cycle_end = self._queries.cycle_ends_at(now)
+        if cycle_end is not None:
+            time = self._formatter.time(cycle_end)
+            return self._translator.tr("lock.quota.cycle", left=left, allowance=allowance, time=time)
+        window = quota.window_seconds // SECONDS_PER_HOUR
+        return self._translator.tr("lock.quota.available", left=left, allowance=allowance, window=window)
 
     def message(self, view: SiteLockView, refusal: ValidationResult) -> Message:
         """Describe the outcome of the last change, or what to do now.

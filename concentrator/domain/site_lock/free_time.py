@@ -1,4 +1,9 @@
-"""Free time: at most an allowance within any sliding window (``[lock]`` of ``concentrator.ini``)."""
+"""Free time: an allowance per cycle of fixed length (30 minutes per 3 hours by default, ``[lock]`` of the ini).
+
+The first free period starts a cycle; every free period started during the cycle uses its allowance; when the
+cycle is over, the whole allowance is back at once, and the next free period starts a new cycle (owner
+decision, ADR-048 amendment of 2026-12-10).
+"""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -13,8 +18,8 @@ class FreeTimeQuota:
     """Bounds of the free time (``[lock]`` of ``concentrator.ini``).
 
     Attributes:
-        allowance_seconds: Free time allowed within any window.
-        window_seconds: Length of the sliding window.
+        allowance_seconds: Free time allowed within one cycle.
+        window_seconds: Length of a cycle, counted from its first free period.
         minimum_seconds: Free time that must be left to start a period.
     """
 
@@ -24,13 +29,13 @@ class FreeTimeQuota:
 
     @property
     def window(self) -> timedelta:
-        """Length of the sliding window."""
+        """Length of a cycle."""
         return timedelta(seconds=self.window_seconds)
 
 
 @dataclass(frozen=True, slots=True)
 class FreeTimeLedger:
-    """Periods of free time taken recently, oldest first.
+    """Periods of free time of the current cycle, oldest first.
 
     Attributes:
         periods: The periods; the last one may still run (its end is then the planned end).
@@ -54,25 +59,42 @@ class FreeTimeLedger:
         """
         return iter(self.periods)
 
-    def used_seconds(self, now: datetime, quota: FreeTimeQuota) -> int:
-        """Return the free time taken within the window that ends now.
+    def cycle_ends_at(self, now: datetime, quota: FreeTimeQuota) -> datetime | None:
+        """Return when the cycle running now ends, and the whole allowance is back.
 
         Args:
-            now: End of the window.
-            quota: Window length.
+            now: Current instant.
+            quota: Length of a cycle.
 
         Returns:
-            Whole seconds.
+            The end of the cycle, ``None`` when no cycle runs (the whole allowance is available).
         """
-        start = now - quota.window
-        return sum(period.seconds_within(start, now) for period in self.periods)
+        cycle = self._last_cycle(quota)
+        if not cycle:
+            return None
+        ends_at = cycle[0].started_at + quota.window
+        return ends_at if now < ends_at else None
+
+    def used_seconds(self, now: datetime, quota: FreeTimeQuota) -> int:
+        """Return the free time taken in the cycle running now (a running period counts up to now).
+
+        Args:
+            now: Current instant.
+            quota: Length of a cycle.
+
+        Returns:
+            Whole seconds, 0 when no cycle runs.
+        """
+        if self.cycle_ends_at(now, quota) is None:
+            return 0
+        return sum(period.seconds_within(period.started_at, now) for period in self._last_cycle(quota))
 
     def remaining_seconds(self, now: datetime, quota: FreeTimeQuota) -> int:
         """Return the free time that can still be taken now.
 
         Args:
             now: Current instant.
-            quota: Allowance and window.
+            quota: Allowance and cycle length.
 
         Returns:
             Whole seconds, never negative.
@@ -84,7 +106,7 @@ class FreeTimeLedger:
 
         Args:
             now: Current instant.
-            quota: Allowance, window and minimum.
+            quota: Allowance, cycle length and minimum.
 
         Returns:
             Whether at least ``minimum_seconds`` are left.
@@ -92,29 +114,18 @@ class FreeTimeLedger:
         return self.remaining_seconds(now, quota) >= quota.minimum_seconds
 
     def next_available_at(self, now: datetime, quota: FreeTimeQuota) -> datetime | None:
-        """Return when a period can start again, if no other free time is taken meanwhile.
+        """Return when a period can start again: the end of the cycle running now.
 
         Args:
             now: Current instant.
-            quota: Allowance, window and minimum.
+            quota: Allowance, cycle length and minimum.
 
         Returns:
-            ``None`` when a period can start now, else the first instant (whole second) it can.
+            ``None`` when a period can start now, else the end of the cycle.
         """
         if self.can_start(now, quota):
             return None
-        low = max([now, *(period.ended_at for period in self.periods)])
-        high = low + quota.window
-        if self.can_start(low, quota):
-            return low
-        while high - low > timedelta(seconds=1):
-            middle = low + (high - low) // 2
-            middle = middle.replace(microsecond=0)
-            if self.can_start(middle, quota):
-                high = middle
-            else:
-                low = middle
-        return high
+        return self.cycle_ends_at(now, quota)
 
     def with_period(self, period: FreePeriod) -> Self:
         """Append a period that starts now.
@@ -142,14 +153,30 @@ class FreeTimeLedger:
         return type(self)((*earlier, last.with_end(ended_at)))
 
     def pruned(self, now: datetime, quota: FreeTimeQuota) -> Self:
-        """Forget the periods that ended before the window that ends now.
+        """Keep only the periods of the cycle running now (none when it is over).
 
         Args:
             now: Current instant.
-            quota: Window length.
+            quota: Length of a cycle.
 
         Returns:
-            The recent periods only.
+            The periods that still count.
         """
-        start = now - quota.window
-        return type(self)(tuple(period for period in self.periods if period.ended_at > start))
+        if self.cycle_ends_at(now, quota) is None:
+            return type(self)()
+        return type(self)(self._last_cycle(quota))
+
+    def _last_cycle(self, quota: FreeTimeQuota) -> tuple[FreePeriod, ...]:
+        """Return the periods of the last cycle: a period starts a cycle when the previous one is over.
+
+        Args:
+            quota: Length of a cycle.
+
+        Returns:
+            The periods, oldest first; empty without any period.
+        """
+        start = 0
+        for index, period in enumerate(self.periods):
+            if period.started_at >= self.periods[start].started_at + quota.window:
+                start = index
+        return self.periods[start:]
