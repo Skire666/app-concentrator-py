@@ -124,6 +124,10 @@ the build commands.
 2. A **Copy** button on each row of the most visited sites: the site goes to the clipboard and the line under
    the table says so (the site is not logged). Tab reaches the buttons after the table, before "Read Chrome
    history".
+3. Free time per **fixed cycle of 3 hours** started by the first free time, instead of a sliding window (2026-12-10,
+   ADR-048 amendment 2): the 30 minutes come back all at once when the cycle ends, and the page shows when.
+   Manual check: take 5 minutes of free time, then the line reads "25 min of 30 min; all 30 min back at"
+   3 hours after the start; at that time "Free time" gives 30 minutes again.
 
 ## Open questions (default in parentheses)
 

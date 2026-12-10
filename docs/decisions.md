@@ -1599,3 +1599,11 @@ superseded.
   (`ActionIdEnum.LOCK_COPY_SITE = 110`, through the `ClipboardPort` of the
   journal; the site is not logged). The buttons sit in a fourth column of the table (index widgets), after the
   table and before "Read Chrome history" in the Tab order.
+- Amendment 2 (owner decision, 2026-12-10: "Je veux le 2"): **the free time counts per fixed cycle**, not in a
+  sliding window (supersedes item 7 there). The first free period starts a cycle of `lock.free_window_minutes`;
+  every period started during it uses its `lock.free_minutes`; when the cycle is over the whole allowance is
+  back at once, and the next free period starts a new cycle. A period belongs to the cycle it started in, even
+  if it ends after it. The owner found the sliding window misleading: on 2026-12-10 a free time taken 3 hours
+  after the previous one got 18 minutes, because the previous one still counted until 3 hours after its end.
+  The data file keeps the same `free_periods` (no schema change): only the periods of the running cycle are
+  kept. The Lock page shows when the whole allowance is back ("all 30 min back at 20:16").

@@ -269,8 +269,10 @@ writing them into the hosts file of Windows: the browsers then reach nothing at 
 - **Unlock...** first asks you to add up three numbers from 1 to 9. A wrong answer brings new numbers;
   **Cancel** or Escape keeps the sites blocked. Then Windows asks for administrator rights, and the block
   leaves the hosts file, which is back as it was.
-- **Free time** unblocks the sites for the free time left: at most 30 minutes within any 3 hours
-  (`free_minutes` and `free_window_minutes`, `[lock]`). The state line counts down; **End free time** blocks
+- **Free time** unblocks the sites for the free time left: at most 30 minutes per cycle of 3 hours
+  (`free_minutes` and `free_window_minutes`, `[lock]`). The first free time starts the cycle; the free time
+  taken during the cycle adds up, and 3 hours after its start the 30 minutes are all back at once (the next
+  free time then starts a new cycle). The page says how much is left and when it is all back. The state line counts down; **End free time** blocks
   them again at once and keeps the rest for later. At the end, Concentrator blocks the sites again by itself
   (one administrator request; if you decline it, it asks again 30 seconds later, `relock_retry_seconds`). Quitting Concentrator or
   opening another data file during the free time blocks the sites first. The free time taken is saved in your
